@@ -1234,6 +1234,12 @@ input.input-success:focus {
   .print-a5 {
     width: 148mm !important;
     min-height: 210mm !important;
+    zoom: 0.9;
+  }
+
+  /* Medical Certificate - scale down to fit single page */
+  .print-cert {
+    zoom: 0.9;
   }
 
   /* Sticker print specific */
