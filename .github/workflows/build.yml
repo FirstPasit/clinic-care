@@ -12,10 +12,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: "macos-latest" # for Arm64 (M1/M2) and Intel Mac
-            args: "--target aarch64-apple-darwin"
-          - platform: "windows-latest" # for Windows
-            args: ""
+          - platform: "macos-latest" # for Apple Silicon (M-series) and Intel Mac
+            args: "--target universal-apple-darwin"
 
     runs-on: ${{ matrix.platform }}
     steps:
