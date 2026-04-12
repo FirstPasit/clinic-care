@@ -175,3 +175,10 @@ pub async fn check_for_updates(app: tauri::AppHandle) -> Result<String, String> 
         }
     }
 }
+
+/// Trigger native print dialog for the current window
+#[tauri::command]
+pub fn print_document(window: tauri::WebviewWindow) -> Result<(), String> {
+    log::info!("Triggering native print dialog via Tauri WebviewWindow");
+    window.print().map_err(|e| format!("Failed to open print dialog: {}", e))
+}

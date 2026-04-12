@@ -3,7 +3,6 @@
 // or fallback to localStorage when running in browser
 
 use wasm_bindgen::prelude::*;
-use wasm_bindgen_futures::JsFuture;
 use web_sys::window;
 
 #[wasm_bindgen]
@@ -85,3 +84,20 @@ pub async fn open_data_folder() -> Result<(), String> {
         Err("Only available in desktop app".to_string())
     }
 }
+
+/// Trigger the native print dialog (Tauri only, falls back to window.print in browser)
+pub async fn print_document() -> Result<(), String> {
+    if is_tauri() {
+        match invoke("print_document", JsValue::NULL).await.as_string() {
+            Some(err) => Err(err),
+            None => Ok(())
+        }
+    } else {
+        // Fallback for browser
+        if let Some(win) = window() {
+            let _ = win.print();
+        }
+        Ok(())
+    }
+}
+

@@ -23,7 +23,9 @@ pub fn document(props: &Props) -> Html {
     // Auto print on load
     use_effect_with((), move |_| {
          let timeout = Timeout::new(500, move || {
-             let _ = web_sys::window().unwrap().print();
+             wasm_bindgen_futures::spawn_local(async {
+                 let _ = crate::tauri_bridge::print_document().await;
+             });
          });
          timeout.forget();
          || ()
@@ -400,7 +402,11 @@ pub fn document(props: &Props) -> Html {
                 <button class="btn btn-secondary" onclick={move |_| navigator.back()}>
                     { "← ปิด/ย้อนกลับ" }
                 </button>
-                <button class="btn btn-primary" onclick={|_| { let _ = web_sys::window().unwrap().print(); }}>
+                <button class="btn btn-primary" onclick={|_| { 
+                    wasm_bindgen_futures::spawn_local(async {
+                        let _ = crate::tauri_bridge::print_document().await;
+                    });
+                }}>
                     { "🖨️ พิมพ์อีกครั้ง" }
                 </button>
             </div>

@@ -19,7 +19,8 @@ pub fn run() {
             list_backups,
             restore_backup,
             open_data_folder,
-            check_for_updates
+            check_for_updates,
+            print_document
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

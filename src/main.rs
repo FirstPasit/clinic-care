@@ -5,6 +5,7 @@ mod models;
 mod store;
 mod pages;
 mod components;
+mod tauri_bridge;
 
 use pages::{Home, Register, Search, Treatment, History, Document, NotFound, Drugs, Sticker, Report, Settings, EditPatient, Expenses, Appointments};
 use components::{ToastProvider, Sidebar};
