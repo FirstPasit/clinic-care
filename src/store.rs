@@ -98,10 +98,17 @@ impl Store {
 
 
     #[allow(dead_code)]
+    pub fn get_last_hn() -> u32 {
+        LocalStorage::get(KEY_LAST_HN).unwrap_or(0)
+    }
+
+    pub fn set_last_hn(val: u32) {
+        let _ = LocalStorage::set(KEY_LAST_HN, val);
+    }
+
     pub fn next_hn() -> String {
-        let last_hn: u32 = LocalStorage::get(KEY_LAST_HN).unwrap_or(0);
-        let next = last_hn + 1;
-        let _ = LocalStorage::set(KEY_LAST_HN, next);
+        let next = Self::get_last_hn() + 1;
+        Self::set_last_hn(next);
         format!("HN-{:05}", next)
     }
 
@@ -251,11 +258,46 @@ impl Store {
     pub fn get_appointments() -> Vec<Appointment> {
         LocalStorage::get(KEY_APPOINTMENTS).unwrap_or_else(|_| Vec::new())
     }
-    
+
     pub fn save_appointment(appointment: Appointment) {
         let mut appointments = Self::get_appointments();
         appointments.push(appointment);
         let _ = LocalStorage::set(KEY_APPOINTMENTS, appointments);
+    }
+
+    pub fn save_all_patients(patients: Vec<Patient>) {
+        let _ = LocalStorage::set(KEY_PATIENTS, patients);
+    }
+
+    pub fn save_all_records(records: Vec<TreatmentRecord>) {
+        let _ = LocalStorage::set(KEY_RECORDS, records);
+    }
+
+    pub fn save_all_drugs(drugs: Vec<DrugItem>) {
+        let _ = LocalStorage::set(KEY_DRUGS, drugs);
+    }
+
+    pub fn save_all_expenses(expenses: Vec<Expense>) {
+        let _ = LocalStorage::set(KEY_EXPENSES, expenses);
+    }
+
+    pub fn save_all_appointments(appointments: Vec<Appointment>) {
+        let _ = LocalStorage::set(KEY_APPOINTMENTS, appointments);
+    }
+
+    pub fn save_all_purchases(purchases: Vec<DrugPurchase>) {
+        let _ = LocalStorage::set(KEY_DRUG_PURCHASES, purchases);
+    }
+
+    pub fn clear_all_data() {
+        let _ = LocalStorage::delete(KEY_PATIENTS);
+        let _ = LocalStorage::delete(KEY_RECORDS);
+        let _ = LocalStorage::delete(KEY_DRUGS);
+        let _ = LocalStorage::delete(KEY_SETTINGS);
+        let _ = LocalStorage::delete(KEY_EXPENSES);
+        let _ = LocalStorage::delete(KEY_DRUG_PURCHASES);
+        let _ = LocalStorage::delete(KEY_APPOINTMENTS);
+        let _ = LocalStorage::delete(KEY_LAST_HN);
     }
     
     pub fn update_appointment(updated: Appointment) {

@@ -41,17 +41,25 @@ struct BackupData {
     patients: Vec<crate::models::Patient>,
     records: Vec<crate::models::TreatmentRecord>,
     drugs: Vec<crate::models::DrugItem>,
-    settings: ClinicSettings,
+    settings: crate::models::ClinicSettings,
+    expenses: Vec<crate::models::Expense>,
+    appointments: Vec<crate::models::Appointment>,
+    drug_purchases: Vec<crate::models::DrugPurchase>,
+    last_hn: u32,
 }
 
 fn create_backup() -> String {
     let backup = BackupData {
-        version: 1,
+        version: 2, // Upgraded version
         backup_date: chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string(),
         patients: Store::get_patients(),
         records: Store::get_records(),
         drugs: Store::get_drugs(),
         settings: Store::get_settings(),
+        expenses: Store::get_expenses(),
+        appointments: Store::get_appointments(),
+        drug_purchases: Store::get_drug_purchases(),
+        last_hn: Store::get_last_hn(),
     };
     serde_json::to_string_pretty(&backup).unwrap_or_default()
 }
@@ -84,24 +92,24 @@ fn restore_from_json(json: &str) -> Result<(usize, usize, usize), String> {
     let backup: BackupData = serde_json::from_str(json)
         .map_err(|e| format!("ไฟล์ไม่ถูกต้อง: {}", e))?;
     
-    // Restore all data
+    // 1. Clear current data first for a clean restore
+    Store::clear_all_data();
+    
+    // 2. Restore all data from backup
     let patient_count = backup.patients.len();
     let record_count = backup.records.len();
     let drug_count = backup.drugs.len();
     
-    for patient in backup.patients {
-        Store::save_patient(patient);
-    }
-    
-    for record in backup.records {
-        Store::save_record(record);
-    }
-    
-    for drug in backup.drugs {
-        Store::save_drug(drug);
-    }
+    // Bulk save
+    Store::save_all_patients(backup.patients);
+    Store::save_all_records(backup.records);
+    Store::save_all_drugs(backup.drugs);
+    Store::save_all_expenses(backup.expenses);
+    Store::save_all_appointments(backup.appointments);
+    Store::save_all_purchases(backup.drug_purchases);
     
     Store::save_settings(backup.settings);
+    Store::set_last_hn(backup.last_hn);
     
     Ok((patient_count, record_count, drug_count))
 }
