@@ -231,8 +231,39 @@ pub fn treatment(props: &Props) -> Html {
                         
                         <div class="form-group" style="grid-column: 1 / -1;">
                             <label class="form-label">{ "การวินิจฉัย" }</label>
-                            <textarea value={(*diagnosis).clone()} placeholder="ระบุการวินิจฉัย..."
+                            <input type="text" list="diagnosis-list" value={(*diagnosis).clone()} placeholder="พิมพ์หรือเลือกการวินิจฉัย..."
                                 oninput={let d = diagnosis.clone(); Callback::from(move |e: InputEvent| d.set(e.target_unchecked_into::<HtmlInputElement>().value()))} />
+                            
+                            <datalist id="diagnosis-list">
+                                <option value="Acute gastroenteritis: ลำไส้อักเสบเฉียบพลัน (อาการท้องเสีย, อาหารเป็นพิษ)" />
+                                <option value="Acute nasopharyngitis (Common cold): โรคหวัดธรรมดา" />
+                                <option value="Acute pharyngitis: คออักเสบเฉียบพลัน" />
+                                <option value="Acute tonsillitis: ต่อมทอนซิลอักเสบเฉียบพลัน" />
+                                <option value="Allergic rhinitis: โรคจมูกอักเสบจากภูมิแพ้ (ภูมิแพ้อากาศ)" />
+                                <option value="Asthma: โรคหืด" />
+                                <option value="Conjunctivitis: โรคเยื่อบุตาอักเสบ (โรคตาแดง)" />
+                                <option value="Contact dermatitis: ผิวหนังอักเสบจากการสัมผัสสารก่อภูมิแพ้" />
+                                <option value="COVID-19: โรคโควิด-19" />
+                                <option value="Dengue fever: โรคไข้เลือดออก" />
+                                <option value="Diabetes mellitus: โรคเบาหวาน" />
+                                <option value="Dyslipidemia: ภาวะไขมันในเลือดผิดปกติ (ไขมันในเลือดสูง)" />
+                                <option value="Dyspepsia: ภาวะอาหารไม่ย่อย" />
+                                <option value="Essential hypertension: โรคความดันโลหิตสูง" />
+                                <option value="Gastritis: โรคกระเพาะอาหารอักเสบ" />
+                                <option value="Gastroesophageal reflux disease (GERD): โรคกรดไหลย้อน" />
+                                <option value="Gout: โรคเกาต์" />
+                                <option value="Influenza: โรคไข้หวัดใหญ่" />
+                                <option value="Insomnia: โรคนอนไม่หลับ" />
+                                <option value="Migraine: โรคไมเกรน" />
+                                <option value="Myalgia: อาการปวดกล้ามเนื้อ" />
+                                <option value="Myofascial pain syndrome: กลุ่มอาการปวดกล้ามเนื้อและพังผืด (ออฟฟิศซินโดรม)" />
+                                <option value="Osteoarthritis: โรคข้อเสื่อม (เช่น ข้อเข่าเสื่อม)" />
+                                <option value="Peptic ulcer: โรคแผลในกระเพาะอาหารหรือลำไส้เล็ก" />
+                                <option value="Tension-type headache: ปวดศีรษะจากความเครียดหรือกล้ามเนื้อตึงตัว" />
+                                <option value="Urinary tract infection (UTI): โรคติดเชื้อในทางเดินปัสสาวะ (กระเพาะปัสสาวะอักเสบ)" />
+                                <option value="Urticaria: โรคลมพิษ" />
+                                <option value="Vertigo: อาการเวียนศีรษะบ้านหมุน" />
+                            </datalist>
                         </div>
                     </div>
                 </div>
