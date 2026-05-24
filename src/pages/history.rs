@@ -165,6 +165,20 @@ pub fn history(props: &Props) -> Html {
                                         }}>
                                             { "📄 ใบรับรองแพทย์" }
                                         </button>
+                                        <button class="btn btn-danger" onclick={{
+                                            let id = id.clone();
+                                            let records = records.clone();
+                                            let patient_id = p.id.clone();
+                                            move |_| {
+                                                if web_sys::window().unwrap().confirm_with_message("⚠️ ยืนยันการลบประวัติการรักษานี้? (สต็อกยาที่ถูกหักจะถูกคืนกลับอัตโนมัติ)").unwrap() {
+                                                    if Store::delete_record(&id) {
+                                                        records.set(Store::get_records_by_patient(&patient_id));
+                                                    }
+                                                }
+                                            }
+                                        }}>
+                                            { "🗑️ ลบประวัตินี้" }
+                                        </button>
                                     </div>
                                 </div>
                             }

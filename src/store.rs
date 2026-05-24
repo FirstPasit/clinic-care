@@ -75,7 +75,22 @@ impl Store {
         let _ = LocalStorage::set(KEY_RECORDS, records);
     }
     
-    /// Reduce drug stock by name and amount string (e.g., "10 เม็ด")
+    pub fn delete_record(record_id: &str) -> bool {
+        let mut records = Self::get_records();
+        if let Some(pos) = records.iter().position(|r| r.id == record_id) {
+            let record = records.remove(pos);
+            // Restore drug stock for each prescription
+            for rx in &record.prescriptions {
+                Self::increase_drug_stock_by_name(&rx.name, &rx.amount);
+            }
+            let _ = LocalStorage::set(KEY_RECORDS, records);
+            true
+        } else {
+            false
+        }
+    }
+    
+
     pub fn reduce_drug_stock_by_name(drug_name: &str, amount_str: &str) {
         // Parse amount from string like "10 เม็ด" or "5 ซอง"
         let amount: u32 = amount_str
@@ -94,6 +109,26 @@ impl Store {
             let _ = LocalStorage::set(KEY_DRUGS, drugs);
         }
     }
+
+    /// Increase drug stock by name and amount string (e.g., "10 เม็ด")
+    pub fn increase_drug_stock_by_name(drug_name: &str, amount_str: &str) {
+        // Parse amount from string like "10 เม็ด" or "5 ซอง"
+        let amount: u32 = amount_str
+            .chars()
+            .take_while(|c| c.is_ascii_digit())
+            .collect::<String>()
+            .parse()
+            .unwrap_or(0);
+        
+        if amount == 0 { return; }
+        
+        let mut drugs = Self::get_drugs();
+        if let Some(pos) = drugs.iter().position(|d| d.name == drug_name) {
+            drugs[pos].stock = drugs[pos].stock.saturating_add(amount);
+            let _ = LocalStorage::set(KEY_DRUGS, drugs);
+        }
+    }
+
     
 
 

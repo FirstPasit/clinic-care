@@ -3,6 +3,7 @@ use crate::models::{Patient, TreatmentRecord, PrescriptionItem, InjectionItem};
 use crate::store::Store;
 use crate::components::{ToastContext, ToastAction, ToastType};
 use web_sys::HtmlInputElement;
+use wasm_bindgen::JsCast;
 use chrono::Utc;
 use uuid::Uuid;
 use yew_router::prelude::*;
@@ -202,7 +203,18 @@ pub fn treatment(props: &Props) -> Html {
                 }}
             </div>
             
-            <form onsubmit={onsubmit}>
+            <form onsubmit={onsubmit} onkeydown={Callback::from(|e: KeyboardEvent| {
+                if e.key() == "Enter" {
+                    if let Some(target) = e.target() {
+                        if let Ok(element) = target.dyn_into::<web_sys::HtmlElement>() {
+                            let tag = element.tag_name().to_uppercase();
+                            if tag == "INPUT" {
+                                e.prevent_default();
+                            }
+                        }
+                    }
+                }
+            })}>
                 // Clinical Data
                 <div class="card mb-6">
                     <div class="card-header">
