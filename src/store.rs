@@ -234,11 +234,12 @@ impl Store {
     pub fn get_today_revenue() -> f64 {
         use chrono::Local;
         let today = Local::now().date_naive();
-        Self::get_records()
+        let sum: f64 = Self::get_records()
             .into_iter()
             .filter(|r| r.date.with_timezone(&Local).date_naive() == today)
             .map(|r| r.price)
-            .sum()
+            .sum();
+        if sum == 0.0 || !sum.is_finite() { 0.0 } else { sum }
     }
     
 
@@ -403,14 +404,15 @@ impl Store {
     
     pub fn get_monthly_revenue(year: i32, month: u32) -> f64 {
         use chrono::Datelike;
-        Self::get_records()
+        let sum: f64 = Self::get_records()
             .into_iter()
             .filter(|r| {
                 let d = r.date.with_timezone(&chrono::Local);
                 d.year() == year && d.month() == month
             })
             .map(|r| r.price)
-            .sum()
+            .sum();
+        if sum == 0.0 || !sum.is_finite() { 0.0 } else { sum }
     }
     
     pub fn get_monthly_patient_count(year: i32, month: u32) -> usize {

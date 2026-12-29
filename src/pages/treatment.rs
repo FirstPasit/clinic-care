@@ -14,6 +14,12 @@ const SERVICE_FEE: f64 = 50.0; // ค่าบริการทางการ�
 #[derive(Properties, PartialEq)]
 pub struct Props {
     pub id: String,
+    #[prop_or(false)]
+    pub embedded: bool,
+    #[prop_or_default]
+    pub on_saved: Option<Callback<()>>,
+    #[prop_or_default]
+    pub on_cancel: Option<Callback<()>>,
 }
 
 // Helper function to parse amount like "10 เม็ด" -> 10
@@ -68,18 +74,22 @@ pub fn treatment(props: &Props) -> Html {
         let drug_list = drug_list.clone();
         let prescriptions = (*prescriptions).clone();
         
-        prescriptions.iter().map(|rx| {
+        let sum = prescriptions.iter().map(|rx| {
             // Find drug in inventory by name
             let drug = drug_list.iter().find(|d| d.name == rx.name);
             let unit_price = drug.map(|d| d.sell_price).unwrap_or(0.0);
             let quantity = parse_quantity(&rx.amount);
             unit_price * quantity
-        }).sum::<f64>()
+        }).sum::<f64>();
+        if !sum.is_finite() || sum <= 0.0 { 0.0 } else { sum }
     };
     
     // ถ้าซื้อยาอย่างเดียว ไม่คิดค่าบริการ 50 บาท
     let service_fee_to_add = if *is_drug_only_purchase { 0.0 } else { SERVICE_FEE };
-    let calculated_total = service_fee_to_add + calculated_drug_cost;
+    let calculated_total = {
+        let total = service_fee_to_add + calculated_drug_cost;
+        if !total.is_finite() || total <= 0.0 { 0.0 } else { total }
+    };
     
     // Use calculated price unless manually overridden
     let final_price = use_state(|| 0.0_f64);
@@ -127,7 +137,7 @@ pub fn treatment(props: &Props) -> Html {
         })
     };
 
-    let onsubmit = {
+    let do_save = {
         let patient_id = props.id.clone();
         let symptoms = symptoms.clone();
         let diagnosis = diagnosis.clone();
@@ -138,10 +148,9 @@ pub fn treatment(props: &Props) -> Html {
         let prescriptions = prescriptions.clone();
         let navigator = navigator.clone();
         let toast = toast.clone();
+        let on_saved = props.on_saved.clone();
 
-        Callback::from(move |e: SubmitEvent| {
-            e.prevent_default();
-            
+        Callback::from(move |_: ()| {
             let record = TreatmentRecord {
                 id: Uuid::new_v4().to_string(),
                 patient_id: patient_id.clone(),
@@ -153,65 +162,87 @@ pub fn treatment(props: &Props) -> Html {
                 prescriptions: (*prescriptions).clone(),
                 injections: vec![],
                 doctor_note: (*doctor_note).clone(),
-                price: *final_price,
+                price: if !final_price.is_finite() || *final_price <= 0.0 { 0.0 } else { *final_price },
             };
             
             Store::save_record(record);
             
             if let Some(ref t) = toast {
                 t.dispatch(ToastAction::Add(
-                    "✅ บันทึกการรักษาเรียบร้อยแล้ว!".to_string(),
+                    "บันทึกการรักษาเรียบร้อยแล้ว!".to_string(),
                     ToastType::Success
                 ));
             }
             
-            navigator.push(&Route::History { id: patient_id.clone() });
+            if let Some(ref cb) = on_saved {
+                cb.emit(());
+            } else {
+                navigator.push(&Route::History { id: patient_id.clone() });
+            }
+        })
+    };
+
+    // Never allow implicit Enter-key submission on the treatment form
+    let onsubmit = Callback::from(|e: SubmitEvent| {
+        e.prevent_default();
+    });
+
+    let on_save_click = {
+        let do_save = do_save.clone();
+        Callback::from(move |_: MouseEvent| {
+            do_save.emit(());
         })
     };
 
     html! {
         <>
-            <div class="page-header">
-                <h1 class="page-title">{ "💉 บันทึกการรักษา" }</h1>
-                <p class="page-subtitle">{ "บันทึกข้อมูลการรักษาผู้ป่วย" }</p>
-            </div>
-            
-            // Patient Header with allergy warning
-            <div class="patient-header">
-                <div class="patient-header-info">
-                    <h2>{ format!("{}{} {}", patient_data.title, patient_data.first_name, patient_data.last_name) }</h2>
-                    <div class="patient-header-meta">
-                        <span>{ format!("HN: {}", patient_data.hn) }</span>
-                        <span>{ format!("กรุ๊ปเลือด: {}", patient_data.blood_group) }</span>
-                    </div>
-                </div>
-                { if !patient_data.underlying_disease.is_empty() && patient_data.underlying_disease != "ไม่มี" {
-                    html! {
-                        <div style="color: #ea580c; background: #fff7ed; border: 1px solid #fdba74; padding: 0.5rem; border-radius: 4px; margin-right: 1rem;">
-                            { "🤕 โรคประจำตัว: " }<strong>{ &patient_data.underlying_disease }</strong>
+            { if !props.embedded {
+                html! {
+                    <>
+                        <div class="page-header">
+                            <h1 class="page-title">{ "💉 บันทึกการรักษา" }</h1>
+                            <p class="page-subtitle">{ "บันทึกข้อมูลการรักษาผู้ป่วย" }</p>
                         </div>
-                    }
-                } else { html! {} }}
-                { if !patient_data.drug_allergy.is_empty() && patient_data.drug_allergy.to_lowercase() != "none" && patient_data.drug_allergy != "ไม่มี" {
-                    html! {
-                        <div class="patient-header-allergy">
-                            { "⚠️ แพ้ยา: " }<strong>{ &patient_data.drug_allergy }</strong>
+                        
+                        // Patient Header with allergy warning
+                        <div class="patient-header">
+                            <div class="patient-header-info">
+                                <h2>{ format!("{}{} {}", patient_data.title, patient_data.first_name, patient_data.last_name) }</h2>
+                                <div class="patient-header-meta">
+                                    <span>{ format!("HN: {}", patient_data.hn) }</span>
+                                    <span>{ format!("กรุ๊ปเลือด: {}", patient_data.blood_group) }</span>
+                                </div>
+                            </div>
+                            { if !patient_data.underlying_disease.is_empty() && patient_data.underlying_disease != "ไม่มี" {
+                                html! {
+                                    <div style="color: #ea580c; background: #fff7ed; border: 1px solid #fdba74; padding: 0.5rem; border-radius: 4px; margin-right: 1rem;">
+                                        { "🤕 โรคประจำตัว: " }<strong>{ &patient_data.underlying_disease }</strong>
+                                    </div>
+                                }
+                            } else { html! {} }}
+                            { if !patient_data.drug_allergy.is_empty() && patient_data.drug_allergy.to_lowercase() != "none" && patient_data.drug_allergy != "ไม่มี" {
+                                html! {
+                                    <div class="patient-header-allergy">
+                                        { "⚠️ แพ้ยา: " }<strong>{ &patient_data.drug_allergy }</strong>
+                                    </div>
+                                }
+                            } else {
+                                html! {}
+                            }}
                         </div>
-                    }
-                } else {
-                    html! {}
-                }}
-            </div>
+                    </>
+                }
+            } else { html! {} }}
             
             <form onsubmit={onsubmit} onkeydown={Callback::from(|e: KeyboardEvent| {
-                if e.key() == "Enter" {
-                    if let Some(target) = e.target() {
-                        if let Ok(element) = target.dyn_into::<web_sys::HtmlElement>() {
-                            let tag = element.tag_name().to_uppercase();
-                            if tag == "INPUT" {
-                                e.prevent_default();
-                            }
-                        }
+                if e.key() == "Enter" || e.key_code() == 13 {
+                    let is_textarea = e
+                        .target()
+                        .and_then(|t| t.dyn_into::<web_sys::Element>().ok())
+                        .map(|el| el.tag_name().eq_ignore_ascii_case("textarea"))
+                        .unwrap_or(false);
+                    if !is_textarea {
+                        e.prevent_default();
                     }
                 }
             })}>
@@ -708,10 +739,21 @@ pub fn treatment(props: &Props) -> Html {
                 
                 // Action Buttons - BIG
                 <div class="flex justify-between items-center gap-4">
-                    <Link<Route> to={Route::Search} classes="btn btn-ghost btn-lg">
-                        { "← ยกเลิก" }
-                    </Link<Route>>
-                    <button type="submit" class="btn btn-success btn-lg" style="flex: 1; max-width: 400px;">
+                    { if let Some(ref on_cancel) = props.on_cancel {
+                        let on_cancel = on_cancel.clone();
+                        html! {
+                            <button type="button" class="btn btn-secondary btn-lg" onclick={move |_| on_cancel.emit(())}>
+                                { "← ยกเลิก" }
+                            </button>
+                        }
+                    } else {
+                        html! {
+                            <Link<Route> to={Route::Search} classes="btn btn-ghost btn-lg">
+                                { "← ยกเลิก" }
+                            </Link<Route>>
+                        }
+                    }}
+                    <button type="button" onclick={on_save_click} class="btn btn-success btn-lg" style="flex: 1; max-width: 420px;">
                         { format!("💾 บันทึกการรักษา ({:.0} บาท)", *final_price) }
                     </button>
                 </div>

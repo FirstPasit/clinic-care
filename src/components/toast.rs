@@ -42,11 +42,16 @@ pub fn toast(props: &ToastProps) -> Html {
     }
     
     let on_close = props.on_close.clone();
+    let display_message = props
+        .message
+        .trim_start_matches("✅")
+        .trim_start_matches("❌")
+        .trim_start();
     
     html! {
         <div class={classes!("toast", class)}>
             <span class="toast-icon">{ icon }</span>
-            <span class="toast-message">{ &props.message }</span>
+            <span class="toast-message">{ display_message }</span>
             <button class="toast-close" onclick={move |_| on_close.emit(())}>{ "✕" }</button>
         </div>
     }

@@ -16,13 +16,21 @@ pub fn report() -> Html {
     }).collect();
     
     // Calculate stats
-    let total_revenue: f64 = month_records.iter().map(|r| r.price).sum();
+    let total_revenue: f64 = {
+        let s = month_records.iter().map(|r| r.price).sum::<f64>();
+        if !s.is_finite() || s <= 0.0 { 0.0 } else { s }
+    };
     let total_visits = month_records.len();
     let unique_patients: std::collections::HashSet<_> = month_records.iter().map(|r| r.patient_id.clone()).collect();
     let unique_patient_count = unique_patients.len();
     
     // Average per visit
-    let avg_per_visit = if total_visits > 0 { total_revenue / total_visits as f64 } else { 0.0 };
+    let avg_per_visit = if total_visits > 0 {
+        let a = total_revenue / total_visits as f64;
+        if !a.is_finite() || a <= 0.0 { 0.0 } else { a }
+    } else {
+        0.0
+    };
     
     // Diagnosis frequency
     let mut diagnosis_count: std::collections::HashMap<String, u32> = std::collections::HashMap::new();
@@ -67,6 +75,14 @@ pub fn report() -> Html {
 
     html! {
         <>
+            <div class="subpage-tabs no-print">
+                <yew_router::prelude::Link<crate::Route> to={crate::Route::Report} classes="subpage-tab active">
+                    { "📊 รายงานรายเดือน" }
+                </yew_router::prelude::Link<crate::Route>>
+                <yew_router::prelude::Link<crate::Route> to={crate::Route::Expenses} classes="subpage-tab">
+                    { "💰 บันทึกค่าใช้จ่าย" }
+                </yew_router::prelude::Link<crate::Route>>
+            </div>
             <div class="page-header flex justify-between items-center flex-wrap gap-4">
                 <div>
                     <h1 class="page-title">{ "📊 รายงานประจำเดือน" }</h1>

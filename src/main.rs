@@ -92,7 +92,7 @@ fn app() -> Html {
     html! {
         <ToastProvider>
             <BrowserRouter>
-                <div class="app-layout">
+                <div class="app-shell">
                     <Sidebar />
                     
                     <main class="main-content">

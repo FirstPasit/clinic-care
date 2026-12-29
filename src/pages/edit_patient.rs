@@ -17,6 +17,12 @@ fn digits_max(s: &str, max: usize) -> String {
 #[derive(Properties, PartialEq)]
 pub struct Props {
     pub patient_id: String,
+    #[prop_or(false)]
+    pub embedded: bool,
+    #[prop_or_default]
+    pub on_saved: Option<Callback<()>>,
+    #[prop_or_default]
+    pub on_cancel: Option<Callback<()>>,
 }
 
 #[function_component(EditPatient)]
@@ -82,6 +88,7 @@ pub fn edit_patient(props: &Props) -> Html {
         let created_at = created_at.clone();
         let navigator = navigator.clone();
         let toast = toast.clone();
+        let on_saved = props.on_saved.clone();
 
         Callback::from(move |e: SubmitEvent| {
             e.prevent_default();
@@ -118,7 +125,11 @@ pub fn edit_patient(props: &Props) -> Html {
                 ));
             }
             
-            navigator.back();
+            if let Some(ref cb) = on_saved {
+                cb.emit(());
+            } else {
+                navigator.back();
+            }
         })
     };
 
@@ -313,10 +324,21 @@ pub fn edit_patient(props: &Props) -> Html {
                         </div>
                     </div>
                     
-                    <div class="flex justify-between items-center mt-6">
-                        <button type="button" class="btn btn-secondary btn-lg" onclick={move |_| navigator.back()}>
-                            { "← ยกเลิก" }
-                        </button>
+                    <div class="flex justify-between items-center mt-6 gap-4 flex-wrap">
+                        { if let Some(ref on_cancel) = props.on_cancel {
+                            let on_cancel = on_cancel.clone();
+                            html! {
+                                <button type="button" class="btn btn-secondary btn-lg" onclick={move |_| on_cancel.emit(())}>
+                                    { "ยกเลิก" }
+                                </button>
+                            }
+                        } else {
+                            html! {
+                                <button type="button" class="btn btn-secondary btn-lg" onclick={move |_| navigator.back()}>
+                                    { "← ยกเลิก" }
+                                </button>
+                            }
+                        }}
                         <div>
                             { if !form_valid {
                                 html! { <span class="text-warning" style="margin-right: 1rem;">{ "⚠️ กรุณากรอกข้อมูลที่มี * ให้ครบ" }</span> }
