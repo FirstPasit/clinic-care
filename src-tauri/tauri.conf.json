@@ -31,7 +31,8 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' ipc: http://ipc.localhost",
+      "devCsp": "default-src 'self' http://localhost:8088; script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline' http://localhost:8088; style-src 'self' 'unsafe-inline' http://localhost:8088 https://fonts.googleapis.com; font-src 'self' http://localhost:8088 https://fonts.gstatic.com data:; img-src 'self' data: blob: http://localhost:8088; connect-src 'self' ipc: http://ipc.localhost http://localhost:8088 ws://localhost:8088"
     }
   },
   "bundle": {

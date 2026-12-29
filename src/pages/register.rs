@@ -16,8 +16,18 @@ fn digits_max(s: &str, max: usize) -> String {
     digits_only(s).chars().take(max).collect()
 }
 
+#[derive(Properties, PartialEq)]
+pub struct Props {
+    #[prop_or(false)]
+    pub embedded: bool,
+    #[prop_or_default]
+    pub on_saved: Option<Callback<String>>,
+    #[prop_or_default]
+    pub on_cancel: Option<Callback<()>>,
+}
+
 #[function_component(Register)]
-pub fn register() -> Html {
+pub fn register(props: &Props) -> Html {
     let navigator = yew_router::prelude::use_navigator().unwrap();
     let toast = use_context::<ToastContext>();
     
@@ -53,6 +63,7 @@ pub fn register() -> Html {
         let address = address.clone();
         let navigator = navigator.clone();
         let toast = toast.clone();
+        let on_saved = props.on_saved.clone();
 
         Callback::from(move |e: SubmitEvent| {
             e.prevent_default();
@@ -75,8 +86,9 @@ pub fn register() -> Html {
                 chrono::NaiveDate::parse_from_str(&birth_date, "%Y-%m-%d").ok()
             };
             
+            let new_patient_id = Uuid::new_v4().to_string();
             let new_patient = Patient {
-                id: Uuid::new_v4().to_string(),
+                id: new_patient_id.clone(),
                 hn: (*hn).clone(),
                 citizen_id: (*citizen_id).clone(),
                 title: (*title).clone(),
@@ -101,18 +113,26 @@ pub fn register() -> Html {
                 ));
             }
             
-            navigator.push(&crate::Route::Search);
+            if let Some(ref cb) = on_saved {
+                cb.emit(new_patient_id);
+            } else {
+                navigator.push(&crate::Route::Search);
+            }
         })
     };
 
     html! {
         <>
-            <div class="page-header">
-                <h1 class="page-title">{ "➕ ลงทะเบียนผู้ป่วยใหม่" }</h1>
-                <p class="page-subtitle">{ "กรอกข้อมูลผู้ป่วยด้านล่าง" }</p>
-            </div>
+            { if !props.embedded {
+                html! {
+                    <div class="page-header">
+                        <h1 class="page-title">{ "➕ ลงทะเบียนผู้ป่วยใหม่" }</h1>
+                        <p class="page-subtitle">{ "กรอกข้อมูลผู้ป่วยด้านล่าง" }</p>
+                    </div>
+                }
+            } else { html! {} }}
             
-            <div class="card">
+            <div class={if props.embedded { "" } else { "card" }}>
                 <form onsubmit={onsubmit}>
                     <div class="grid grid-cols-2 gap-4">
                         // HN
@@ -324,8 +344,16 @@ pub fn register() -> Html {
                         </div>
                     </div>
                     
-                    <div class="flex justify-between items-center mt-6">
-                        <div>
+                    <div class="flex justify-between items-center mt-6 gap-4 flex-wrap">
+                        <div class="flex items-center gap-3">
+                            { if let Some(ref on_cancel) = props.on_cancel {
+                                let on_cancel = on_cancel.clone();
+                                html! {
+                                    <button type="button" class="btn btn-secondary btn-lg" onclick={move |_| on_cancel.emit(())}>
+                                        { "ยกเลิก" }
+                                    </button>
+                                }
+                            } else { html! {} }}
                             { if !form_valid {
                                 html! { <p class="text-warning">{ "⚠️ กรุณากรอกข้อมูลที่มี * ให้ครบ" }</p> }
                             } else { 

@@ -8,6 +8,14 @@ use crate::Route;
 #[derive(Properties, PartialEq)]
 pub struct Props {
     pub id: String,
+    #[prop_or(false)]
+    pub embedded: bool,
+    #[prop_or_default]
+    pub on_new_treatment: Option<Callback<()>>,
+    #[prop_or_default]
+    pub on_edit_patient: Option<Callback<()>>,
+    #[prop_or_default]
+    pub on_deleted: Option<Callback<()>>,
 }
 
 #[function_component(History)]
@@ -42,35 +50,79 @@ pub fn history(props: &Props) -> Html {
 
     html! {
         <>
-            <div class="page-header flex justify-between items-center flex-wrap gap-4">
-                <div>
-                    <h1 class="page-title">{ "📋 ประวัติการรักษา" }</h1>
-                    <p class="page-subtitle">{ format!("{}{} {} • HN: {}", p.title, p.first_name, p.last_name, p.hn) }</p>
-                </div>
-                <div class="flex gap-3">
-                    <Link<Route> to={Route::EditPatient { id: props.id.clone() }} classes="btn btn-warning btn-lg">
-                        { "✏️ แก้ไขข้อมูล" }
-                    </Link<Route>>
-                    <button class="btn btn-danger" onclick={
-                        let id = props.id.clone();
-                        let navigator = navigator.clone();
-                        move |_| {
-                            if web_sys::window().unwrap().confirm_with_message("⚠️ ยืนยันการลบข้อมูลผู้ป่วยและประวัติทั้งหมด? (ไม่สามารถกู้คืนได้)").unwrap() {
-                                Store::delete_patient(&id);
-                                navigator.push(&Route::Search);
-                            }
-                        }
-                    }>
-                        { "🗑️ ลบ" }
-                    </button>
-                    <Link<Route> to={Route::Search} classes="btn btn-secondary btn-lg">
-                        { "← กลับ" }
-                    </Link<Route>>
-                    <Link<Route> to={Route::Treatment { id: props.id.clone() }} classes="btn btn-primary btn-lg">
-                        { "➕ รักษาใหม่" }
-                    </Link<Route>>
-                </div>
-            </div>
+            { if !props.embedded {
+                html! {
+                    <div class="page-header flex justify-between items-center flex-wrap gap-4">
+                        <div>
+                            <h1 class="page-title">{ "📋 ประวัติการรักษา" }</h1>
+                            <p class="page-subtitle">{ format!("{}{} {} • HN: {}", p.title, p.first_name, p.last_name, p.hn) }</p>
+                        </div>
+                        <div class="flex gap-3 flex-wrap">
+                            <Link<Route> to={Route::EditPatient { id: props.id.clone() }} classes="btn btn-warning btn-lg">
+                                { "✏️ แก้ไขข้อมูล" }
+                            </Link<Route>>
+                            <button class="btn btn-danger" onclick={
+                                let id = props.id.clone();
+                                let navigator = navigator.clone();
+                                let on_deleted = props.on_deleted.clone();
+                                move |_| {
+                                    if web_sys::window().unwrap().confirm_with_message("⚠️ ยืนยันการลบข้อมูลผู้ป่วยและประวัติทั้งหมด? (ไม่สามารถกู้คืนได้)").unwrap() {
+                                        Store::delete_patient(&id);
+                                        if let Some(ref cb) = on_deleted {
+                                            cb.emit(());
+                                        } else {
+                                            navigator.push(&Route::Search);
+                                        }
+                                    }
+                                }
+                            }>
+                                { "🗑️ ลบ" }
+                            </button>
+                            <Link<Route> to={Route::Search} classes="btn btn-secondary btn-lg">
+                                { "← กลับ" }
+                            </Link<Route>>
+                            <Link<Route> to={Route::Treatment { id: props.id.clone() }} classes="btn btn-primary btn-lg">
+                                { "➕ รักษาใหม่" }
+                            </Link<Route>>
+                        </div>
+                    </div>
+                }
+            } else {
+                html! {
+                    <div class="flex justify-between items-center flex-wrap gap-3 mb-4">
+                        <div class="text-muted">
+                            { format!("ประวัติทั้งหมด {} ครั้ง", sorted_records.len()) }
+                        </div>
+                        <div class="flex gap-2 flex-wrap">
+                            { if let Some(ref on_edit) = props.on_edit_patient {
+                                let on_edit = on_edit.clone();
+                                html! {
+                                    <button type="button" class="btn btn-secondary btn-sm" onclick={move |_| on_edit.emit(())}>
+                                        { "✏️ แก้ไขข้อมูล" }
+                                    </button>
+                                }
+                            } else { html! {} }}
+                            <button type="button" class="btn btn-danger btn-sm" onclick={
+                                let id = props.id.clone();
+                                let navigator = navigator.clone();
+                                let on_deleted = props.on_deleted.clone();
+                                move |_| {
+                                    if web_sys::window().unwrap().confirm_with_message("⚠️ ยืนยันการลบข้อมูลผู้ป่วยและประวัติทั้งหมด? (ไม่สามารถกู้คืนได้)").unwrap() {
+                                        Store::delete_patient(&id);
+                                        if let Some(ref cb) = on_deleted {
+                                            cb.emit(());
+                                        } else {
+                                            navigator.push(&Route::Search);
+                                        }
+                                    }
+                                }
+                            }>
+                                { "🗑️ ลบผู้ป่วย" }
+                            </button>
+                        </div>
+                    </div>
+                }
+            }}
             
             { if sorted_records.is_empty() {
                 html! {
@@ -79,9 +131,20 @@ pub fn history(props: &Props) -> Html {
                             <div class="empty-state-icon">{ "📋" }</div>
                             <h3 class="empty-state-title">{ "ไม่มีประวัติการรักษา" }</h3>
                             <p class="empty-state-text">{ "ผู้ป่วยรายนี้ยังไม่เคยเข้ารับการรักษา" }</p>
-                            <Link<Route> to={Route::Treatment { id: props.id.clone() }} classes="btn btn-primary btn-lg">
-                                { "💉 เริ่มการรักษา" }
-                            </Link<Route>>
+                            { if let Some(ref on_new) = props.on_new_treatment {
+                                let on_new = on_new.clone();
+                                html! {
+                                    <button type="button" class="btn btn-primary btn-lg" onclick={move |_| on_new.emit(())}>
+                                        { "💉 เริ่มการรักษา" }
+                                    </button>
+                                }
+                            } else {
+                                html! {
+                                    <Link<Route> to={Route::Treatment { id: props.id.clone() }} classes="btn btn-primary btn-lg">
+                                        { "💉 เริ่มการรักษา" }
+                                    </Link<Route>>
+                                }
+                            }}
                         </div>
                     </div>
                 }

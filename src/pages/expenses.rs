@@ -102,6 +102,14 @@ pub fn expenses() -> Html {
 
     html! {
         <>
+            <div class="subpage-tabs no-print">
+                <yew_router::prelude::Link<crate::Route> to={crate::Route::Report} classes="subpage-tab">
+                    { "📊 รายงานรายเดือน" }
+                </yew_router::prelude::Link<crate::Route>>
+                <yew_router::prelude::Link<crate::Route> to={crate::Route::Expenses} classes="subpage-tab active">
+                    { "💰 บันทึกค่าใช้จ่าย" }
+                </yew_router::prelude::Link<crate::Route>>
+            </div>
             <div class="page-header flex justify-between items-center">
                 <div>
                     <h1 class="page-title">{ "💰 ค่าใช้จ่ายคลินิก" }</h1>

@@ -6,107 +6,124 @@ use crate::store::Store;
 #[function_component(Sidebar)]
 pub fn sidebar() -> Html {
     let route = use_route::<Route>();
-    let today_appointments = Store::get_today_appointments();
-    let appointment_count = today_appointments.len();
+    let settings = Store::get_settings();
+    let font_size = use_state(|| settings.font_size.clone());
     let low_stock_count = Store::get_low_stock_drugs().len();
-    
-    // Helper to check if route is active
-    let is_active = |target: &Route| -> bool {
-        match &route {
-            Some(r) => std::mem::discriminant(r) == std::mem::discriminant(target),
-            None => false,
+    let appointment_count = Store::get_today_appointments().len();
+
+    let is_workspace = matches!(
+        route,
+        Some(Route::Home)
+            | Some(Route::Search)
+            | Some(Route::Register)
+            | Some(Route::Treatment { .. })
+            | Some(Route::History { .. })
+            | Some(Route::EditPatient { .. })
+            | Some(Route::Appointments)
+            | None
+    );
+    let is_drugs = matches!(route, Some(Route::Drugs));
+    let is_finance = matches!(route, Some(Route::Report) | Some(Route::Expenses));
+    let is_settings = matches!(route, Some(Route::Settings));
+
+    let set_size = {
+        let font_size = font_size.clone();
+        Callback::from(move |size: &'static str| {
+            font_size.set(size.to_string());
+            crate::set_font_size(size);
+            let mut s = Store::get_settings();
+            s.font_size = size.to_string();
+            Store::save_settings(s);
+        })
+    };
+
+    let tab_class = |active: bool| -> Classes {
+        if active {
+            classes!("topbar-tab", "active")
+        } else {
+            classes!("topbar-tab")
         }
     };
-    
-    let nav_class = |target: &Route| -> Classes {
-        if is_active(target) {
-            classes!("nav-link", "active")
+
+    let size_btn_class = |target: &str| -> Classes {
+        if *font_size == target {
+            classes!("font-toggle-btn", "active")
         } else {
-            classes!("nav-link")
+            classes!("font-toggle-btn")
         }
     };
 
     html! {
-        <aside class="sidebar">
-            <div class="sidebar-header">
-                <div class="sidebar-logo">
-                    <div class="sidebar-logo-icon">{ "🏥" }</div>
-                    <span class="sidebar-logo-text">{ "คลินิก" }</span>
+        <header class="topbar no-print">
+            <div class="topbar-inner">
+                <Link<Route> to={Route::Home} classes="topbar-brand">
+                    <div class="topbar-logo">{ "🏥" }</div>
+                    <div class="topbar-brand-text">
+                        <span class="topbar-title">{ "ClinicCare" }</span>
+                        <span class="topbar-version">{ format!("v{}", env!("CARGO_PKG_VERSION")) }</span>
+                    </div>
+                </Link<Route>>
+
+                <nav class="topbar-nav" aria-label="เมนูหลัก">
+                    <Link<Route> to={Route::Home} classes={tab_class(is_workspace)}>
+                        <span class="topbar-tab-icon">{ "🩺" }</span>
+                        <span>{ "หน้าหลัก" }</span>
+                        { if appointment_count > 0 {
+                            html! { <span class="topbar-badge">{ appointment_count }</span> }
+                        } else { html! {} }}
+                    </Link<Route>>
+
+                    <Link<Route> to={Route::Drugs} classes={tab_class(is_drugs)}>
+                        <span class="topbar-tab-icon">{ "💊" }</span>
+                        <span>{ "คลังยา" }</span>
+                        { if low_stock_count > 0 {
+                            html! { <span class="topbar-badge warning">{ low_stock_count }</span> }
+                        } else { html! {} }}
+                    </Link<Route>>
+
+                    <Link<Route> to={Route::Report} classes={tab_class(is_finance)}>
+                        <span class="topbar-tab-icon">{ "📊" }</span>
+                        <span>{ "รายรับ-รายจ่าย" }</span>
+                    </Link<Route>>
+
+                    <Link<Route> to={Route::Settings} classes={tab_class(is_settings)}>
+                        <span class="topbar-tab-icon">{ "⚙️" }</span>
+                        <span>{ "ตั้งค่า" }</span>
+                    </Link<Route>>
+                </nav>
+
+                <div class="topbar-tools">
+                    <div class="font-toggle" role="group" aria-label="ปรับขนาดตัวอักษร">
+                        <button
+                            type="button"
+                            class={size_btn_class("medium")}
+                            title="ตัวอักษรปกติ"
+                            onclick={{
+                                let set_size = set_size.clone();
+                                move |_| set_size.emit("medium")
+                            }}
+                        >{ "ก-" }</button>
+                        <button
+                            type="button"
+                            class={size_btn_class("large")}
+                            title="ตัวอักษรใหญ่ (แนะนำ)"
+                            onclick={{
+                                let set_size = set_size.clone();
+                                move |_| set_size.emit("large")
+                            }}
+                        >{ "ก" }</button>
+                        <button
+                            type="button"
+                            class={size_btn_class("xlarge")}
+                            title="ตัวอักษรใหญ่มาก"
+                            onclick={{
+                                let set_size = set_size.clone();
+                                move |_| set_size.emit("xlarge")
+                            }}
+                        >{ "ก+" }</button>
+                    </div>
                 </div>
             </div>
-            
-            <nav class="sidebar-nav">
-                <div class="nav-section">
-                    <div class="nav-section-title">{ "หน้าหลัก" }</div>
-                    <Link<Route> to={Route::Home} classes={nav_class(&Route::Home)}>
-                        <span class="nav-link-icon">{ "🏠" }</span>
-                        { "แดชบอร์ด" }
-                    </Link<Route>>
-                </div>
-                
-                <div class="nav-section">
-                    <div class="nav-section-title">{ "ผู้ป่วย" }</div>
-                    <Link<Route> to={Route::Register} classes={nav_class(&Route::Register)}>
-                        <span class="nav-link-icon">{ "➕" }</span>
-                        { "ลงทะเบียนใหม่" }
-                    </Link<Route>>
-                    <Link<Route> to={Route::Search} classes={nav_class(&Route::Search)}>
-                        <span class="nav-link-icon">{ "🔍" }</span>
-                        { "ค้นหาผู้ป่วย" }
-                    </Link<Route>>
-                </div>
-                
-                <div class="nav-section">
-                    <div class="nav-section-title">{ "คลังยา" }</div>
-                    <Link<Route> to={Route::Drugs} classes={nav_class(&Route::Drugs)}>
-                        <span class="nav-link-icon">{ "💊" }</span>
-                        <span class="nav-link-content">
-                            { "จัดการยา" }
-                            { if low_stock_count > 0 {
-                                html! { <span class="nav-badge warning">{ low_stock_count }</span> }
-                            } else { html! {} }}
-                        </span>
-                    </Link<Route>>
-                </div>
-                
-                <div class="nav-section">
-                    <div class="nav-section-title">{ "การเงิน" }</div>
-                    <Link<Route> to={Route::Report} classes={nav_class(&Route::Report)}>
-                        <span class="nav-link-icon">{ "📊" }</span>
-                        { "รายงานรายเดือน" }
-                    </Link<Route>>
-                    <Link<Route> to={Route::Expenses} classes={nav_class(&Route::Expenses)}>
-                        <span class="nav-link-icon">{ "💰" }</span>
-                        { "ค่าใช้จ่าย" }
-                    </Link<Route>>
-                </div>
-                
-                <div class="nav-section">
-                    <div class="nav-section-title">{ "นัดหมาย" }</div>
-                    <Link<Route> to={Route::Appointments} classes={nav_class(&Route::Appointments)}>
-                        <span class="nav-link-icon">{ "🗓️" }</span>
-                        <span class="nav-link-content">
-                            { "นัดหมายผู้ป่วย" }
-                            { if appointment_count > 0 {
-                                html! { <span class="nav-badge">{ appointment_count }</span> }
-                            } else { html! {} }}
-                        </span>
-                    </Link<Route>>
-                </div>
-                
-                <div class="nav-section">
-                    <div class="nav-section-title">{ "ระบบ" }</div>
-                    <Link<Route> to={Route::Settings} classes={nav_class(&Route::Settings)}>
-                        <span class="nav-link-icon">{ "⚙️" }</span>
-                        { "ตั้งค่าคลินิก" }
-                    </Link<Route>>
-                </div>
-            </nav>
-            
-            // Version footer
-            <div class="sidebar-footer">
-                <div class="version-info">{ "v1.4.8" }</div>
-            </div>
-        </aside>
+        </header>
     }
 }
