@@ -419,7 +419,7 @@ dependencies = [
 
 [[package]]
 name = "clinic_care"
-version = "1.0.0"
+version = "1.4.8"
 dependencies = [
  "chrono",
  "dirs",

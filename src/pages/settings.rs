@@ -33,19 +33,33 @@ fn apply_font_size(size: &str) {
     }
 }
 
-// Backup data structure
+// Backup data structure (defaults keep backward compatibility with older v1 backups)
 #[derive(Serialize, Deserialize)]
 struct BackupData {
+    #[serde(default = "default_backup_version")]
     version: u32,
+    #[serde(default)]
     backup_date: String,
+    #[serde(default)]
     patients: Vec<crate::models::Patient>,
+    #[serde(default)]
     records: Vec<crate::models::TreatmentRecord>,
+    #[serde(default)]
     drugs: Vec<crate::models::DrugItem>,
+    #[serde(default)]
     settings: crate::models::ClinicSettings,
+    #[serde(default)]
     expenses: Vec<crate::models::Expense>,
+    #[serde(default)]
     appointments: Vec<crate::models::Appointment>,
+    #[serde(default)]
     drug_purchases: Vec<crate::models::DrugPurchase>,
+    #[serde(default)]
     last_hn: u32,
+}
+
+fn default_backup_version() -> u32 {
+    1
 }
 
 fn create_backup() -> String {
@@ -92,15 +106,12 @@ fn restore_from_json(json: &str) -> Result<(usize, usize, usize), String> {
     let backup: BackupData = serde_json::from_str(json)
         .map_err(|e| format!("ไฟล์ไม่ถูกต้อง: {}", e))?;
     
-    // 1. Clear current data first for a clean restore
-    Store::clear_all_data();
-    
-    // 2. Restore all data from backup
     let patient_count = backup.patients.len();
     let record_count = backup.records.len();
     let drug_count = backup.drugs.len();
     
-    // Bulk save
+    // Overwrite data directly only AFTER JSON deserialization succeeds
+    // (avoids wiping live data if the backup file is invalid or malformed)
     Store::save_all_patients(backup.patients);
     Store::save_all_records(backup.records);
     Store::save_all_drugs(backup.drugs);
@@ -112,6 +123,23 @@ fn restore_from_json(json: &str) -> Result<(usize, usize, usize), String> {
     Store::set_last_hn(backup.last_hn);
     
     Ok((patient_count, record_count, drug_count))
+}
+
+async fn flush_tauri_save() -> Result<(), String> {
+    use wasm_bindgen::JsValue;
+
+    let window = web_sys::window().ok_or_else(|| "Window not available".to_string())?;
+    let flush_fn = js_sys::Reflect::get(&window, &JsValue::from_str("__CLINIC_FLUSH_SAVE__"))
+        .unwrap_or(JsValue::UNDEFINED);
+
+    if let Ok(func) = flush_fn.dyn_into::<js_sys::Function>() {
+        let promise = func.call0(&window).map_err(|e| format!("{:?}", e))?;
+        wasm_bindgen_futures::JsFuture::from(js_sys::Promise::from(promise))
+            .await
+            .map_err(|e| format!("{:?}", e))?;
+    }
+
+    Ok(())
 }
 
 async fn invoke_check_update() -> Result<String, String> {
@@ -184,7 +212,7 @@ pub fn settings() -> Html {
     let on_font_change = {
         let font_size = font_size.clone();
         Callback::from(move |e: Event| {
-            let value = e.target_unchecked_into::<HtmlInputElement>().value();
+            let value = e.target_unchecked_into::<web_sys::HtmlSelectElement>().value();
             font_size.set(value.clone());
             apply_font_size(&value);
         })
@@ -272,8 +300,22 @@ pub fn settings() -> Html {
                                                 ToastType::Success
                                             ));
                                         }
-                                        // Reload page to show restored data
-                                        let _ = web_sys::window().unwrap().location().reload();
+                                        // Flush restored localStorage to Tauri file storage BEFORE reloading
+                                        let toast = toast.clone();
+                                        wasm_bindgen_futures::spawn_local(async move {
+                                            if let Err(err) = flush_tauri_save().await {
+                                                if let Some(ref t) = toast {
+                                                    t.dispatch(ToastAction::Add(
+                                                        format!("⚠️ กู้คืนแล้วแต่บันทึกลงไฟล์ไม่สำเร็จ: {}", err),
+                                                        ToastType::Error
+                                                    ));
+                                                }
+                                                return;
+                                            }
+                                            if let Some(window) = web_sys::window() {
+                                                let _ = window.location().reload();
+                                            }
+                                        });
                                     }
                                     Err(err) => {
                                         if let Some(ref t) = toast {
@@ -563,7 +605,7 @@ pub fn settings() -> Html {
                             <select onchange={{
                                 let sticker_size = sticker_size.clone();
                                 Callback::from(move |e: Event| {
-                                    sticker_size.set(e.target_unchecked_into::<HtmlInputElement>().value());
+                                    sticker_size.set(e.target_unchecked_into::<web_sys::HtmlSelectElement>().value());
                                 })
                             }}>
                                 <option value="small" selected={*sticker_size == "small"}>{ "เล็ก (60x30mm)" }</option>
@@ -605,7 +647,7 @@ pub fn settings() -> Html {
                     </div>
                     <div class="flex items-center justify-between">
                         <div>
-                            <p>{ "เวอร์ชันปัจจุบัน: " }<strong>{ "1.2.0" }</strong></p>
+                            <p>{ "เวอร์ชันปัจจุบัน: " }<strong>{ env!("CARGO_PKG_VERSION") }</strong></p>
                             <p class="text-muted">{ "หากมีเวอร์ชันใหม่ ระบบจะทำการดาวน์โหลดและติดตั้งให้ โดยท่านต้องเปิดแอปใหม่เอง" }</p>
                         </div>
                         <button type="button" class="btn btn-secondary" onclick={on_check_update}>

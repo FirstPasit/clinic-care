@@ -29,16 +29,12 @@ pub fn home() -> Html {
     let total_patients = patients.len();
     let total_records = records.len();
     
-    // Calculate THIS MONTH's revenue (reset each month)
+    // Calculate THIS MONTH's revenue & visits in local timezone (reset each month)
     let now = Local::now();
     let current_month = now.month();
     let current_year = now.year();
-    let monthly_revenue: f64 = records.iter()
-        .filter(|r| {
-            r.date.month() == current_month && r.date.year() == current_year
-        })
-        .map(|r| r.price)
-        .sum();
+    let monthly_revenue = Store::get_monthly_revenue(current_year, current_month);
+    let monthly_records_count = Store::get_monthly_patient_count(current_year, current_month);
     
     let today_revenue = Store::get_today_revenue();
     let today_revenue = if today_revenue == 0.0 { 0.0_f64 } else { today_revenue.max(0.0) };
@@ -221,9 +217,9 @@ pub fn home() -> Html {
                             <div class="stat-divider"></div>
                             <div class="stat-box">
                                 <div class="stat-box-value text-success">
-                                    { format!("฿{:.0}", if total_records > 0 { monthly_revenue / total_records as f64 } else { 0.0 }) }
+                                    { format!("฿{:.0}", if monthly_records_count > 0 { monthly_revenue / monthly_records_count as f64 } else { 0.0 }) }
                                 </div>
-                                <div class="stat-box-label">{ "เฉลี่ยต่อครั้ง" }</div>
+                                <div class="stat-box-label">{ format!("เฉลี่ยต่อครั้ง ({})", month_short) }</div>
                             </div>
                         </div>
                     </div>

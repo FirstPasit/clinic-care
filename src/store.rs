@@ -34,12 +34,19 @@ impl Store {
             .collect();
         let _ = LocalStorage::set(KEY_PATIENTS, patients);
 
-        // 2. Delete Related Records
+        // 2. Delete Related Treatment Records
         let records: Vec<TreatmentRecord> = Self::get_records()
             .into_iter()
             .filter(|r| r.patient_id != patient_id)
             .collect();
         let _ = LocalStorage::set(KEY_RECORDS, records);
+
+        // 3. Delete Related Appointments (avoid orphaned records)
+        let appointments: Vec<Appointment> = Self::get_appointments()
+            .into_iter()
+            .filter(|a| a.patient_id != patient_id)
+            .collect();
+        let _ = LocalStorage::set(KEY_APPOINTMENTS, appointments);
     }
     
     pub fn update_patient(updated: Patient) {
@@ -91,19 +98,41 @@ impl Store {
     }
     
 
-    pub fn reduce_drug_stock_by_name(drug_name: &str, amount_str: &str) {
-        // Parse amount from string like "10 เม็ด" or "5 ซอง"
-        let amount: u32 = amount_str
+    fn parse_drug_amount(amount_str: &str) -> u32 {
+        let trimmed = amount_str.trim();
+        let num_str: String = trimmed
             .chars()
-            .take_while(|c| c.is_ascii_digit())
-            .collect::<String>()
-            .parse()
-            .unwrap_or(0);
-        
+            .take_while(|c| c.is_ascii_digit() || *c == '.')
+            .collect();
+        if let Ok(val) = num_str.parse::<f64>() {
+            if val.is_finite() && val > 0.0 {
+                return val.ceil() as u32;
+            }
+        }
+        0
+    }
+
+    fn find_drug_index(drugs: &[DrugItem], drug_name: &str) -> Option<usize> {
+        let target = drug_name.trim();
+        if target.is_empty() {
+            return None;
+        }
+        // Exact trimmed match first, fallback to case-insensitive match
+        drugs
+            .iter()
+            .position(|d| d.name.trim() == target)
+            .or_else(|| {
+                let target_lower = target.to_lowercase();
+                drugs.iter().position(|d| d.name.trim().to_lowercase() == target_lower)
+            })
+    }
+
+    pub fn reduce_drug_stock_by_name(drug_name: &str, amount_str: &str) {
+        let amount = Self::parse_drug_amount(amount_str);
         if amount == 0 { return; }
         
         let mut drugs = Self::get_drugs();
-        if let Some(pos) = drugs.iter().position(|d| d.name == drug_name) {
+        if let Some(pos) = Self::find_drug_index(&drugs, drug_name) {
             // Use saturating_sub to prevent underflow
             drugs[pos].stock = drugs[pos].stock.saturating_sub(amount);
             let _ = LocalStorage::set(KEY_DRUGS, drugs);
@@ -112,18 +141,11 @@ impl Store {
 
     /// Increase drug stock by name and amount string (e.g., "10 เม็ด")
     pub fn increase_drug_stock_by_name(drug_name: &str, amount_str: &str) {
-        // Parse amount from string like "10 เม็ด" or "5 ซอง"
-        let amount: u32 = amount_str
-            .chars()
-            .take_while(|c| c.is_ascii_digit())
-            .collect::<String>()
-            .parse()
-            .unwrap_or(0);
-        
+        let amount = Self::parse_drug_amount(amount_str);
         if amount == 0 { return; }
         
         let mut drugs = Self::get_drugs();
-        if let Some(pos) = drugs.iter().position(|d| d.name == drug_name) {
+        if let Some(pos) = Self::find_drug_index(&drugs, drug_name) {
             drugs[pos].stock = drugs[pos].stock.saturating_add(amount);
             let _ = LocalStorage::set(KEY_DRUGS, drugs);
         }
@@ -324,6 +346,7 @@ impl Store {
         let _ = LocalStorage::set(KEY_DRUG_PURCHASES, purchases);
     }
 
+    #[allow(dead_code)]
     pub fn clear_all_data() {
         let _ = LocalStorage::delete(KEY_PATIENTS);
         let _ = LocalStorage::delete(KEY_RECORDS);
@@ -404,16 +427,31 @@ impl Store {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
     #[test]
     fn test_parse_drug_amount() {
-        // Helper logic check
-        fn parse(s: &str) -> u32 {
-            s.chars().take_while(|c| c.is_ascii_digit()).collect::<String>().parse().unwrap_or(0)
-        }
-        assert_eq!(parse("10"), 10);
-        assert_eq!(parse("5 เม็ด"), 5); 
-        assert_eq!(parse("100ml"), 100);
-        assert_eq!(parse(""), 0);
+        assert_eq!(Store::parse_drug_amount("10"), 10);
+        assert_eq!(Store::parse_drug_amount(" 5 เม็ด"), 5);
+        assert_eq!(Store::parse_drug_amount("100ml"), 100);
+        assert_eq!(Store::parse_drug_amount("1.5 ขวด"), 2);
+        assert_eq!(Store::parse_drug_amount("0.2"), 1);
+        assert_eq!(Store::parse_drug_amount("0 เม็ด"), 0);
+        assert_eq!(Store::parse_drug_amount(""), 0);
+        assert_eq!(Store::parse_drug_amount("abc"), 0);
+    }
+
+    #[test]
+    fn test_find_drug_index() {
+        let drugs = vec![
+            DrugItem { name: "Paracetamol".to_string(), ..DrugItem::default() },
+            DrugItem { name: " Amoxicillin ".to_string(), ..DrugItem::default() },
+        ];
+        assert_eq!(Store::find_drug_index(&drugs, "Paracetamol"), Some(0));
+        assert_eq!(Store::find_drug_index(&drugs, "paracetamol"), Some(0));
+        assert_eq!(Store::find_drug_index(&drugs, "AMOXICILLIN"), Some(1));
+        assert_eq!(Store::find_drug_index(&drugs, "  "), None);
+        assert_eq!(Store::find_drug_index(&drugs, "Ibuprofen"), None);
     }
 
     #[test]

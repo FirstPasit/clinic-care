@@ -65,12 +65,29 @@ fn switch(routes: Route) -> Html {
 
 #[function_component(App)]
 fn app() -> Html {
-    // Apply font size on mount
-    use_effect_with((), |_| {
-        let settings = Store::get_settings();
-        apply_font_size(&settings.font_size);
-        || ()
-    });
+    let data_version = use_state(|| 0u32);
+
+    // Apply font size on mount and refresh views if Tauri finishes loading data from disk after mount
+    {
+        let data_version = data_version.clone();
+        use_effect_with((), move |_| {
+            let settings = Store::get_settings();
+            apply_font_size(&settings.font_size);
+
+            let listener = web_sys::window().map(|window| {
+                let count = std::cell::Cell::new(0u32);
+                gloo::events::EventListener::new(&window, "clinic-data-loaded", move |_| {
+                    let settings = Store::get_settings();
+                    apply_font_size(&settings.font_size);
+                    let next = count.get().wrapping_add(1);
+                    count.set(next);
+                    data_version.set(next);
+                })
+            });
+
+            move || drop(listener)
+        });
+    }
     
     html! {
         <ToastProvider>
@@ -79,7 +96,7 @@ fn app() -> Html {
                     <Sidebar />
                     
                     <main class="main-content">
-                        <div class="page-container">
+                        <div key={*data_version} class="page-container">
                             <Switch<Route> render={switch} />
                         </div>
                     </main>
