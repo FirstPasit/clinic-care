@@ -306,6 +306,71 @@ pub fn treatment(props: &Props) -> Html {
                                 <option value="Urinary tract infection (UTI): โรคติดเชื้อในทางเดินปัสสาวะ (กระเพาะปัสสาวะอักเสบ)" />
                                 <option value="Urticaria: โรคลมพิษ" />
                                 <option value="Vertigo: อาการเวียนศีรษะบ้านหมุน" />
+
+                                // โรคจากการทำงานและโรงงาน (Occupational / Factory Diseases - รหัส ICD-10; เสริม Y96 เมื่อเกี่ยวเนื่องจากการทำงาน)
+                                // 1. กล้ามเนื้อ กระดูก และเส้นประสาทจากการทำงานซ้ำๆ
+                                <option value="Carpal tunnel syndrome (G56.0): กลุ่มอาการอุโมงค์ข้อมือ/พังผืดกดทับเส้นประสาทข้อมือ (จากงานใช้ข้อมือซ้ำๆ)" />
+                                <option value="Chronic crepitant tenosynovitis of hand and wrist (M70.0): ปลอกเอ็นกล้ามเนื้อมือและข้อมืออักเสบเรื้อรัง" />
+                                <option value="De Quervain's tenosynovitis (M65.4): ปลอกเอ็นกล้ามเนื้อบริเวณข้อมืออักเสบ" />
+                                <option value="Lateral epicondylitis / Tennis elbow (M77.1): เอ็นข้อศอกด้านนอกอักเสบ (จากงานใช้แขนซ้ำๆ)" />
+                                <option value="Lesion of radial nerve (G56.3): รอยโรคที่เส้นประสาทเรเดียล" />
+                                <option value="Lesion of ulnar nerve (G56.2): รอยโรคที่เส้นประสาทอัลนาร์" />
+                                <option value="Low back pain (M54.5): ปวดหลังส่วนล่าง (จากการยกของหนักหรือยืน/นั่งนาน)" />
+                                <option value="Medial epicondylitis / Golfer's elbow (M77.0): เอ็นข้อศอกด้านในอักเสบ" />
+                                <option value="Olecranon bursitis (M70.2): ถุงลดเสียดสีปลายศอกอักเสบ" />
+                                <option value="Prepatellar bursitis (M70.4): ถุงลดเสียดสีหน้าสะบ้าเข่าอักเสบ (จากงานคุกเข่า)" />
+                                <option value="Trigger finger (M65.3): นิ้วล็อค/นิ้วไกปืน (จากงานจับยึดหรือตัดเย็บนานๆ)" />
+
+                                // 2. ระบบทางเดินหายใจและปอดจากฝุ่น/สารเคมี
+                                <option value="Asbestosis (J61): โรคปอดจากใยหิน (แอสเบสตอส)" />
+                                <option value="Bagassosis (J67.1): โรคปอดจากฝุ่นชานอ้อย" />
+                                <option value="Byssinosis: โรคปอดจากฝุ่นฝ้าย (โรงงานสิ่งทอ)" />
+                                <option value="Hypersensitivity pneumonitis (J67): ปอดอักเสบภูมิไวเกินจากฝุ่นอินทรีย์" />
+                                <option value="Occupational asthma (J45.0): หอบหืดจากการทำงาน/ภูมิคุ้มกัน" />
+                                <option value="Organic dust toxic syndrome (J66.8): กลุ่มอาการฝุ่นอินทรีย์เป็นพิษ" />
+                                <option value="Silicosis (J62): โรคปอดฝุ่นหิน (ซิลิโคซิส)" />
+
+                                // 3. ผิวหนังจากการทำงาน
+                                <option value="Allergic contact dermatitis - synthetic dyes (L23.4): ผิวหนังอักเสบภูมิแพ้จากกลุ่มสีสังเคราะห์" />
+                                <option value="Irritant contact dermatitis (L24.5): ผิวหนังอักเสบระคายเคืองจากสารเคมี" />
+
+                                // 4. เสียงดัง ความร้อน และแรงสั่นสะเทือน
+                                <option value="Noise-induced hearing loss (H83.3): ประสาทหูเสื่อมจากเสียงดังในโรงงาน" />
+                                <option value="Occupational exposure to extreme temperature (Z57.6): สัมผัสอุณหภูมิสูง/ต่ำผิดปกติจากการทำงาน" />
+                                <option value="Occupational exposure to noise (Z57.0): สัมผัสเสียงดังจากการทำงาน" />
+                                <option value="Occupational exposure to vibration (Z57.7): สัมผัสแรงสั่นสะเทือนจากการทำงาน" />
+
+                                // 5. พิษจากสารเคมี ตัวทำละลาย โลหะหนัก และก๊าซ
+                                <option value="Chronic toxic encephalopathy (G92): พิษเรื้อรังต่อระบบประสาทส่วนกลางจากตัวทำละลาย/สารพิษ" />
+                                <option value="Toxic effect of benzene (T52.1): พิษจากสารเบนซีน" />
+                                <option value="Toxic effect of cadmium (T56.3): พิษจากแคดเมียมและสารประกอบ" />
+                                <option value="Toxic effect of carbon monoxide (T58): พิษจากก๊าซคาร์บอนมอนอกไซด์" />
+                                <option value="Toxic effect of chromium (T56.2): พิษจากโครเมียมและสารประกอบ" />
+                                <option value="Toxic effect of corrosive acids (T54.2): พิษจากกรดกัดกร่อน (เช่น กรดไฮโดรคลอริก, ซัลฟิวริก)" />
+                                <option value="Toxic effect of lead (T56.0): พิษจากตะกั่วและสารประกอบ" />
+                                <option value="Toxic effect of mercury (T56.1): พิษจากปรอทและสารประกอบ" />
+                                <option value="Toxic effect of organic solvents (T52.9): พิษจากตัวทำละลายอินทรีย์" />
+                                <option value="Toxic effect of pesticides (T60.9): พิษจากสารกำจัดศัตรูพืช" />
+                                <option value="Toxic effect of toluene / xylene (T52.2): พิษจากสารประกอบกลุ่มเบนซีน (โทลูอีน, ไซลีน)" />
+
+                                // 6. อุบัติเหตุจากการทำงาน
+                                <option value="Traumatic amputation of thumb (S68.0): การบาดเจ็บนิ้วหัวแม่มือขาดจากเครื่องจักร" />
+
+                                // โรคและอาการเกี่ยวกับประจำเดือนและสุขภาพสตรี (Menstrual Disorders - รหัส ICD-10)
+                                <option value="Dysmenorrhea, unspecified (N94.6): อาการปวดประจำเดือน" />
+                                <option value="Primary dysmenorrhea (N94.4): ปวดประจำเดือนปฐมภูมิ (ไม่มีโรคแอบแฝง)" />
+                                <option value="Secondary dysmenorrhea (N94.5): ปวดประจำเดือนทุติยภูมิ (จากภาวะหรือโรคในอุ้งเชิงกราน)" />
+                                <option value="Premenstrual tension syndrome / PMS (N94.3): กลุ่มอาการก่อนมีประจำเดือน" />
+                                <option value="Mittelschmerz (N94.0): อาการปวดท้องช่วงตกไข่" />
+                                <option value="Irregular menstruation, unspecified (N92.6): ประจำเดือนมาไม่ปกติ/ไม่สม่ำเสมอ" />
+                                <option value="Menorrhagia / Excessive and frequent menstruation with regular cycle (N92.0): ประจำเดือนมามากและบ่อยในรอบปกติ" />
+                                <option value="Menometrorrhagia / Excessive and frequent menstruation with irregular cycle (N92.1): ประจำเดือนมามากและไม่สม่ำเสมอ" />
+                                <option value="Ovulation bleeding (N92.3): เลือดออกช่วงตกไข่" />
+                                <option value="Excessive bleeding in the premenopausal period (N92.4): ประจำเดือนมามากผิดปกติช่วงก่อนหมดประจำเดือน" />
+                                <option value="Amenorrhea, unspecified (N91.2): ภาวะขาดประจำเดือน/ประจำเดือนไม่มา" />
+                                <option value="Oligomenorrhea, unspecified (N91.5): ประจำเดือนมาน้อย/ห่างกว่าปกติ" />
+                                <option value="Abnormal uterine and vaginal bleeding, unspecified (N93.9): เลือดออกผิดปกติทางช่องคลอด/มดลูก" />
+                                <option value="Menopausal and female climacteric states (N95.1): ภาวะวัยทอง/อาการวัยหมดประจำเดือน" />
                             </datalist>
                         </div>
                     </div>
