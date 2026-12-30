@@ -1,3 +1,5 @@
+use yew_router::prelude::*;
+use crate::Route;
 use yew::prelude::*;
 use crate::models::ClinicSettings;
 use crate::store::Store;
@@ -580,6 +582,24 @@ pub fn settings() -> Html {
                     <div class="alert alert-success" style="margin-top: 1rem;">
                         <span class="alert-icon">{ "💡" }</span>
                         <span>{ "ข้อมูลนี้จะเติมอัตโนมัติในใบรับรองแพทย์ ไม่ต้องเขียนเพิ่ม" }</span>
+                    </div>
+                </div>
+                
+                // Printable Clinic Notice Poster (Standalone A4)
+                <div class="card mb-6">
+                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
+                        <div>
+                            <h3 class="card-title" style="margin: 0;">{ "📢 ใบประกาศหน้าร้าน (A4)" }</h3>
+                            <p class="card-subtitle" style="margin-top: 0.25rem;">
+                                { "พิมพ์ใบประกาศแจ้งปรับอัตราค่าบริการสำหรับแปะไว้ที่คลินิก (ภาษาไทยและภาษาพม่า)" }
+                            </p>
+                        </div>
+                        <Link<Route> to={Route::Document { doc_type: "notice".to_string(), id: "price-2570".to_string() }} classes="btn btn-primary" >
+                            { "🖨️ พิมพ์ใบประกาศ (A4)" }
+                        </Link<Route>>
+                    </div>
+                    <div style="font-size: 0.9rem; color: #475569; line-height: 1.6;">
+                        { "เนื้อหาใบประกาศ: กรณีขอใบรับรองการเจ็บป่วยเพื่อลางานอย่างเดียว (ไม่รับยา) ค่าบริการ 50 บาท มีผลตั้งแต่ 1 มกราคม 2570 (2027 ခုနှစ် ဇန်နဝါရီလ 1 ရက်နေ့) — ดึงชื่อ ที่อยู่ และเบอร์โทรคลินิกจากข้อมูลด้านบนให้อัตโนมัติ" }
                     </div>
                 </div>
                 
