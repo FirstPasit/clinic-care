@@ -31,6 +31,183 @@ pub fn document(props: &Props) -> Html {
          || ()
     });
 
+    // ==================== STANDALONE PRICE NOTICE (A4 - FORMAL) ====================
+    if props.doc_type == "notice" {
+        let clinic_name_display = if settings.clinic_name.is_empty() {
+            "สถานพยาบาล".to_string()
+        } else {
+            settings.clinic_name.clone()
+        };
+        let clinic_addr_display = settings.clinic_address.clone();
+        let clinic_phone_display = settings.clinic_phone.clone();
+        let staff_display = if settings.staff_name.is_empty() {
+            "ผู้รับผิดชอบสถานพยาบาล".to_string()
+        } else {
+            settings.staff_name.clone()
+        };
+        let position_display = settings.staff_position.clone();
+
+        return html! {
+            <>
+                <div class="no-print" style="position: fixed; top: 20px; right: 20px; z-index: 1000; display: flex; gap: 10px; background: rgba(255,255,255,0.95); padding: 10px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.12);">
+                    <button class="btn btn-secondary" onclick={move |_| navigator.back()}>
+                        { "← ปิด/ย้อนกลับ" }
+                    </button>
+                    <button class="btn btn-primary" onclick={|_| {
+                        wasm_bindgen_futures::spawn_local(async {
+                            let _ = crate::tauri_bridge::print_document().await;
+                        });
+                    }}>
+                        { "🖨️ พิมพ์ใบประกาศ (A4)" }
+                    </button>
+                </div>
+
+                <div class="print-document print-notice" style="background: #ffffff; color: #0f172a;">
+                    // Outer formal navy border
+                    <div style="flex: 1; border: 2px solid #0f2942; padding: 3px; display: flex; flex-direction: column; box-sizing: border-box;">
+                        // Inner fine gold accent border
+                        <div style="flex: 1; border: 1px solid #a0834c; padding: 12mm 14mm 10mm; display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box;">
+
+                            // Top Section: Letterhead + Title
+                            <div>
+                                // Official Clinic Letterhead
+                                <div style="text-align: center; padding-bottom: 10px; border-bottom: 2px solid #0f2942;">
+                                    <div style="font-size: 22px; font-weight: 700; color: #0f2942; letter-spacing: 0.3px;">
+                                        { &clinic_name_display }
+                                    </div>
+                                    { if !clinic_addr_display.is_empty() {
+                                        html! {
+                                            <div style="font-size: 13.5px; color: #334155; margin-top: 2px;">
+                                                { &clinic_addr_display }
+                                            </div>
+                                        }
+                                    } else { html! {} }}
+                                    { if !clinic_phone_display.is_empty() {
+                                        html! {
+                                            <div style="font-size: 13.5px; color: #334155;">
+                                                { format!("โทรศัพท์ {}", clinic_phone_display) }
+                                            </div>
+                                        }
+                                    } else { html! {} }}
+                                </div>
+                                <div style="height: 2px; border-bottom: 1px solid #a0834c; margin-bottom: 18px;"></div>
+
+                                // Announcement Title
+                                <div style="text-align: center; margin-bottom: 18px;">
+                                    <h1 style="margin: 0 0 6px; font-size: 32px; font-weight: 700; color: #0f2942; letter-spacing: 1.5px;">
+                                        { "ประกาศ" }
+                                    </h1>
+                                    <div style="font-size: 19px; font-weight: 700; color: #1e293b; line-height: 1.45;">
+                                        { "เรื่อง แจ้งปรับอัตราค่าบริการออกใบรับรองการเจ็บป่วยเพื่อลางาน" }
+                                    </div>
+                                    <div style="font-size: 15px; font-weight: 600; color: #475569; margin-top: 4px; line-height: 1.6;">
+                                        { "အသိပေးကြေညာချက် — ခွင့်ယူရန် နေမကောင်းကြောင်း ဆေးလက်မှတ် ဝန်ဆောင်မှုကြေး ပြင်ဆင်သတ်မှတ်ခြင်း" }
+                                    </div>
+                                </div>
+
+                                // Formal Thai Body
+                                <div style="font-size: 16.5px; line-height: 1.75; color: #1e293b; margin-bottom: 14px;">
+                                    <p style="margin: 0 0 8px; text-indent: 2.5rem; text-align: justify;">
+                                        { "ด้วยทาง" }{ &clinic_name_display }{ " ขอเรียนแจ้งอัตราค่าบริการสำหรับผู้รับบริการที่ประสงค์ขอ " }
+                                        <strong>{ "ใบรับรองการเจ็บป่วยเพื่อลางานอย่างเดียว (โดยไม่รับยา)" }</strong>
+                                        { " เพื่อความเหมาะสมในการให้บริการและเอกสารทางการพยาบาล โดยกำหนดอัตราค่าบริการเป็นจำนวนเงิน " }
+                                        <strong>{ "50 บาท (ห้าสิบบาทถ้วน)" }</strong>
+                                        { " ต่อครั้ง" }
+                                    </p>
+                                    <p style="margin: 0; text-indent: 2.5rem; text-align: justify;">
+                                        { "ทั้งนี้ อัตราค่าบริการดังกล่าวให้มีผลบังคับใช้ตั้งแต่วันที่ " }
+                                        <strong>{ "1 มกราคม พ.ศ. 2570" }</strong>
+                                        { " เป็นต้นไป" }
+                                    </p>
+                                </div>
+
+                                // Formal Summary Table
+                                <table style="width: 100%; border-collapse: collapse; margin: 14px 0 18px; font-size: 15px;">
+                                    <thead>
+                                        <tr style="background: #f1f5f9; color: #0f2942;">
+                                            <th style="border: 1px solid #0f2942; padding: 8px 12px; text-align: left; font-weight: 700;">
+                                                { "รายการ / အကြောင်းအရာ" }
+                                            </th>
+                                            <th style="border: 1px solid #0f2942; padding: 8px 12px; text-align: center; font-weight: 700; width: 130px;">
+                                                { "อัตราค่าบริการ" }
+                                            </th>
+                                            <th style="border: 1px solid #0f2942; padding: 8px 12px; text-align: center; font-weight: 700; width: 150px;">
+                                                { "วันที่มีผลบังคับใช้" }
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td style="border: 1px solid #0f2942; padding: 10px 12px; line-height: 1.55;">
+                                                <div style="font-weight: 700; color: #0f172a;">
+                                                    { "ใบรับรองการเจ็บป่วยเพื่อลางานอย่างเดียว (ไม่รับยา)" }
+                                                </div>
+                                                <div style="font-size: 13.5px; color: #475569;">
+                                                    { "ဆေးမယူဘဲ ခွင့်ယူရန် နေမကောင်းကြောင်း ဆေးစာ (ဆေးလက်မှတ်) သီးသန့်" }
+                                                </div>
+                                            </td>
+                                            <td style="border: 1px solid #0f2942; padding: 10px 12px; text-align: center; vertical-align: middle;">
+                                                <div style="font-size: 20px; font-weight: 700; color: #0f2942;">{ "50.00 บาท" }</div>
+                                                <div style="font-size: 12.5px; color: #475569;">{ "50 ဘတ်" }</div>
+                                            </td>
+                                            <td style="border: 1px solid #0f2942; padding: 10px 12px; text-align: center; vertical-align: middle;">
+                                                <div style="font-weight: 700; color: #0f2942;">{ "1 มกราคม 2570" }</div>
+                                                <div style="font-size: 12.5px; color: #475569;">{ "01 / 01 / 2027" }</div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+
+                                // Hairline divider before Burmese version
+                                <div style="border-top: 1px solid #cbd5e1; margin: 14px 0 12px;"></div>
+
+                                // Formal Burmese Body
+                                <div style="font-size: 15px; line-height: 1.85; color: #1e293b;">
+                                    <div style="font-weight: 700; color: #0f2942; margin-bottom: 4px; font-size: 15.5px;">
+                                        { "မြန်မာဘာသာဖြင့် အသိပေးချက်" }
+                                    </div>
+                                    <p style="margin: 0 0 6px; text-align: justify;">
+                                        { "ဆေးမယူဘဲ " }
+                                        <strong>{ "ခွင့်ယူရန် နေမကောင်းကြောင်း ဆေးစာ (ဆေးလက်မှတ်) သီးသန့်" }</strong>
+                                        { " တောင်းခံလိုသော လူနာများအတွက် ဝန်ဆောင်မှုကြေးအား တစ်စောင်လျှင် " }
+                                        <strong>{ "50 ဘတ်" }</strong>
+                                        { " အဖြစ် ပြင်ဆင်သတ်မှတ်လိုက်ပါကြောင်း လေးစားစွာ အသိပေးကြေညာအပ်ပါသည်။" }
+                                    </p>
+                                    <p style="margin: 0;">
+                                        { "အဆိုပါ နှုန်းထားအသစ်သည် " }
+                                        <strong>{ "2027 ခုနှစ် ဇန်နဝါရီလ 1 ရက်နေ့" }</strong>
+                                        { " မှ စတင်အသက်ဝင်မည်ဖြစ်ပါသည်။" }
+                                    </p>
+                                </div>
+                            </div>
+
+                            // Closing & Official Signature Block
+                            <div style="margin-top: 18px;">
+                                <div style="font-size: 16px; color: #1e293b; text-indent: 2.5rem; margin-bottom: 18px;">
+                                    { "จึงประกาศมาเพื่อทราบโดยทั่วกัน และขอขอบคุณผู้รับบริการทุกท่านที่ให้ความไว้วางใจเสมอมา" }
+                                </div>
+
+                                <div style="display: flex; justify-content: flex-end; margin-top: 10px;">
+                                    <div style="text-align: center; min-width: 240px; font-size: 15px; line-height: 1.65; color: #0f172a;">
+                                        <div style="border-bottom: 1px dotted #475569; height: 28px; margin-bottom: 6px;"></div>
+                                        <div style="font-weight: 700;">{ format!("( {} )", staff_display) }</div>
+                                        { if !position_display.is_empty() {
+                                            html! { <div style="font-size: 14px; color: #334155;">{ &position_display }</div> }
+                                        } else { html! {} }}
+                                        <div style="font-size: 14px; color: #334155;">{ &clinic_name_display }</div>
+                                        <div style="font-size: 13.5px; color: #475569; margin-top: 2px;">
+                                            { "ประกาศ ณ วันที่ ....... / ....... / ............." }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </>
+        };
+    }
     if record.is_none() {
         return html! { <div class="print-document"><p>{ "ไม่พบข้อมูล" }</p></div> };
     }
@@ -53,6 +230,7 @@ pub fn document(props: &Props) -> Html {
     let _drug_count = r.prescriptions.len();
     let service_fee = 50.0; // Fixed Service Fee
     let drug_cost = (r.price - service_fee).max(0.0);
+    let is_cert_only_record = r.prescriptions.is_empty() && (r.price - service_fee).abs() < 0.01;
     
     let content = match props.doc_type.as_str() {
         // ==================== RECEIPT (A5) ====================
@@ -108,12 +286,25 @@ pub fn document(props: &Props) -> Html {
                         </tr>
                     </thead>
                     <tbody>
-                        // 1. Nursing Service Fee
+                        // 1. Nursing Service Fee / Sick Leave Certificate Only
                         <tr>
                             <td style="text-align: center; padding: 0.4rem;">{ "1" }</td>
                             <td style="padding: 0.4rem;">
-                                <div>{ "ค่าบริการทางการพยาบาล" }</div>
-                                <div style="font-size: 0.75rem; color: #666;">{ "Nursing Service Fee / သူနာပြုဝန်ဆောင်မှုကြေး" }</div>
+                                { if is_cert_only_record {
+                                    html! {
+                                        <>
+                                            <div>{ "ค่าใบรับรองการเจ็บป่วยเพื่อลางาน (ไม่รับยา)" }</div>
+                                            <div style="font-size: 0.75rem; color: #666;">{ "Sick Leave Certificate Only / ဆေးမယူဘဲ ခွင့်ယူရန် ဆေးစာသီးသန့်" }</div>
+                                        </>
+                                    }
+                                } else {
+                                    html! {
+                                        <>
+                                            <div>{ "ค่าบริการทางการพยาบาล" }</div>
+                                            <div style="font-size: 0.75rem; color: #666;">{ "Nursing Service Fee / သူနာပြုဝန်ဆောင်မှုကြေး" }</div>
+                                        </>
+                                    }
+                                }}
                             </td>
                             <td style="text-align: right; padding: 0.4rem;">{ "50.00" }</td>
                         </tr>
@@ -154,6 +345,7 @@ pub fn document(props: &Props) -> Html {
                     <strong>{ "จำนวนเงินตัวอักษร: " }</strong>
                     { format_thai_baht(r.price) }
                 </div>
+
                 
                 // Signatures - Compact
                 <div style="display: flex; justify-content: space-between; margin-top: 2rem; font-size: 0.85rem;">

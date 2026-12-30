@@ -10,6 +10,7 @@ use yew_router::prelude::*;
 use crate::Route;
 
 const SERVICE_FEE: f64 = 50.0; // ค่าบริการทางการพยาบาล fix
+const CERT_ONLY_FEE: f64 = 50.0; // ค่าใบรับรองการเจ็บป่วยอย่างเดียว (ไม่รับยา) มีผล 1 ม.ค. 2570
 
 #[derive(Properties, PartialEq)]
 pub struct Props {
@@ -64,6 +65,7 @@ pub fn treatment(props: &Props) -> Html {
     let doctor_note = use_state(|| String::new());
     let manual_price_override = use_state(|| false); // Flag for manual override
     let is_drug_only_purchase = use_state(|| false); // ซื้อยาอย่างเดียว ไม่คิดค่าบริการ
+    let is_cert_only = use_state(|| false); // ขอใบรับรองการเจ็บป่วยอย่างเดียว ไม่รับยา (50 บาท)
     
     // Dynamic lists
     let prescriptions = use_state(|| Vec::<PrescriptionItem>::new());
@@ -84,10 +86,17 @@ pub fn treatment(props: &Props) -> Html {
         if !sum.is_finite() || sum <= 0.0 { 0.0 } else { sum }
     };
     
-    // ถ้าซื้อยาอย่างเดียว ไม่คิดค่าบริการ 50 บาท
-    let service_fee_to_add = if *is_drug_only_purchase { 0.0 } else { SERVICE_FEE };
+    // ถ้าซื้อยาอย่างเดียว ไม่คิดค่าบริการ 50 บาท / ถ้าขอใบรับรองอย่างเดียว (ไม่รับยา) คิดคงที่ 50 บาท
+    let effective_drug_cost = if *is_cert_only { 0.0 } else { calculated_drug_cost };
+    let service_fee_to_add = if *is_cert_only {
+        CERT_ONLY_FEE
+    } else if *is_drug_only_purchase {
+        0.0
+    } else {
+        SERVICE_FEE
+    };
     let calculated_total = {
-        let total = service_fee_to_add + calculated_drug_cost;
+        let total = service_fee_to_add + effective_drug_cost;
         if !total.is_finite() || total <= 0.0 { 0.0 } else { total }
     };
     
@@ -99,11 +108,12 @@ pub fn treatment(props: &Props) -> Html {
         let final_price = final_price.clone();
         let manual_override = *manual_price_override;
         let is_drug_only = *is_drug_only_purchase;
+        let is_cert = *is_cert_only;
         let calc_total = calculated_total;
         
         use_effect_with(
-            (prescriptions.clone(), manual_override, is_drug_only),
-            move |(_, override_flag, _)| {
+            (prescriptions.clone(), manual_override, is_drug_only, is_cert),
+            move |(_, override_flag, _, _)| {
                 if !*override_flag {
                     final_price.set(calc_total);
                 }
@@ -278,70 +288,69 @@ pub fn treatment(props: &Props) -> Html {
                                 oninput={let d = diagnosis.clone(); Callback::from(move |e: InputEvent| d.set(e.target_unchecked_into::<HtmlInputElement>().value()))} />
                             
                             <datalist id="diagnosis-list">
+                                <option value="Abnormal uterine and vaginal bleeding, unspecified (N93.9): เลือดออกผิดปกติทางช่องคลอด/มดลูก" />
                                 <option value="Acute gastroenteritis: ลำไส้อักเสบเฉียบพลัน (อาการท้องเสีย, อาหารเป็นพิษ)" />
                                 <option value="Acute nasopharyngitis (Common cold): โรคหวัดธรรมดา" />
                                 <option value="Acute pharyngitis: คออักเสบเฉียบพลัน" />
                                 <option value="Acute tonsillitis: ต่อมทอนซิลอักเสบเฉียบพลัน" />
+                                <option value="Allergic contact dermatitis - synthetic dyes (L23.4): ผิวหนังอักเสบภูมิแพ้จากกลุ่มสีสังเคราะห์" />
                                 <option value="Allergic rhinitis: โรคจมูกอักเสบจากภูมิแพ้ (ภูมิแพ้อากาศ)" />
+                                <option value="Amenorrhea, unspecified (N91.2): ภาวะขาดประจำเดือน/ประจำเดือนไม่มา" />
+                                <option value="Asbestosis (J61): โรคปอดจากใยหิน (แอสเบสตอส)" />
                                 <option value="Asthma: โรคหืด" />
+                                <option value="Bagassosis (J67.1): โรคปอดจากฝุ่นชานอ้อย" />
+                                <option value="Byssinosis: โรคปอดจากฝุ่นฝ้าย (โรงงานสิ่งทอ)" />
+                                <option value="Carpal tunnel syndrome (G56.0): กลุ่มอาการอุโมงค์ข้อมือ/พังผืดกดทับเส้นประสาทข้อมือ (จากงานใช้ข้อมือซ้ำๆ)" />
+                                <option value="Chronic crepitant tenosynovitis of hand and wrist (M70.0): ปลอกเอ็นกล้ามเนื้อมือและข้อมืออักเสบเรื้อรัง" />
+                                <option value="Chronic toxic encephalopathy (G92): พิษเรื้อรังต่อระบบประสาทส่วนกลางจากตัวทำละลาย/สารพิษ" />
                                 <option value="Conjunctivitis: โรคเยื่อบุตาอักเสบ (โรคตาแดง)" />
                                 <option value="Contact dermatitis: ผิวหนังอักเสบจากการสัมผัสสารก่อภูมิแพ้" />
                                 <option value="COVID-19: โรคโควิด-19" />
+                                <option value="De Quervain's tenosynovitis (M65.4): ปลอกเอ็นกล้ามเนื้อบริเวณข้อมืออักเสบ" />
                                 <option value="Dengue fever: โรคไข้เลือดออก" />
                                 <option value="Diabetes mellitus: โรคเบาหวาน" />
                                 <option value="Dyslipidemia: ภาวะไขมันในเลือดผิดปกติ (ไขมันในเลือดสูง)" />
+                                <option value="Dysmenorrhea, unspecified (N94.6): อาการปวดประจำเดือน" />
                                 <option value="Dyspepsia: ภาวะอาหารไม่ย่อย" />
                                 <option value="Essential hypertension: โรคความดันโลหิตสูง" />
+                                <option value="Excessive bleeding in the premenopausal period (N92.4): ประจำเดือนมามากผิดปกติช่วงก่อนหมดประจำเดือน" />
                                 <option value="Gastritis: โรคกระเพาะอาหารอักเสบ" />
                                 <option value="Gastroesophageal reflux disease (GERD): โรคกรดไหลย้อน" />
                                 <option value="Gout: โรคเกาต์" />
+                                <option value="Hypersensitivity pneumonitis (J67): ปอดอักเสบภูมิไวเกินจากฝุ่นอินทรีย์" />
                                 <option value="Influenza: โรคไข้หวัดใหญ่" />
                                 <option value="Insomnia: โรคนอนไม่หลับ" />
-                                <option value="Migraine: โรคไมเกรน" />
-                                <option value="Myalgia: อาการปวดกล้ามเนื้อ" />
-                                <option value="Myofascial pain syndrome: กลุ่มอาการปวดกล้ามเนื้อและพังผืด (ออฟฟิศซินโดรม)" />
-                                <option value="Osteoarthritis: โรคข้อเสื่อม (เช่น ข้อเข่าเสื่อม)" />
-                                <option value="Peptic ulcer: โรคแผลในกระเพาะอาหารหรือลำไส้เล็ก" />
-                                <option value="Tension-type headache: ปวดศีรษะจากความเครียดหรือกล้ามเนื้อตึงตัว" />
-                                <option value="Urinary tract infection (UTI): โรคติดเชื้อในทางเดินปัสสาวะ (กระเพาะปัสสาวะอักเสบ)" />
-                                <option value="Urticaria: โรคลมพิษ" />
-                                <option value="Vertigo: อาการเวียนศีรษะบ้านหมุน" />
-
-                                // โรคจากการทำงานและโรงงาน (Occupational / Factory Diseases - รหัส ICD-10; เสริม Y96 เมื่อเกี่ยวเนื่องจากการทำงาน)
-                                // 1. กล้ามเนื้อ กระดูก และเส้นประสาทจากการทำงานซ้ำๆ
-                                <option value="Carpal tunnel syndrome (G56.0): กลุ่มอาการอุโมงค์ข้อมือ/พังผืดกดทับเส้นประสาทข้อมือ (จากงานใช้ข้อมือซ้ำๆ)" />
-                                <option value="Chronic crepitant tenosynovitis of hand and wrist (M70.0): ปลอกเอ็นกล้ามเนื้อมือและข้อมืออักเสบเรื้อรัง" />
-                                <option value="De Quervain's tenosynovitis (M65.4): ปลอกเอ็นกล้ามเนื้อบริเวณข้อมืออักเสบ" />
+                                <option value="Irregular menstruation, unspecified (N92.6): ประจำเดือนมาไม่ปกติ/ไม่สม่ำเสมอ" />
+                                <option value="Irritant contact dermatitis (L24.5): ผิวหนังอักเสบระคายเคืองจากสารเคมี" />
                                 <option value="Lateral epicondylitis / Tennis elbow (M77.1): เอ็นข้อศอกด้านนอกอักเสบ (จากงานใช้แขนซ้ำๆ)" />
                                 <option value="Lesion of radial nerve (G56.3): รอยโรคที่เส้นประสาทเรเดียล" />
                                 <option value="Lesion of ulnar nerve (G56.2): รอยโรคที่เส้นประสาทอัลนาร์" />
                                 <option value="Low back pain (M54.5): ปวดหลังส่วนล่าง (จากการยกของหนักหรือยืน/นั่งนาน)" />
                                 <option value="Medial epicondylitis / Golfer's elbow (M77.0): เอ็นข้อศอกด้านในอักเสบ" />
-                                <option value="Olecranon bursitis (M70.2): ถุงลดเสียดสีปลายศอกอักเสบ" />
-                                <option value="Prepatellar bursitis (M70.4): ถุงลดเสียดสีหน้าสะบ้าเข่าอักเสบ (จากงานคุกเข่า)" />
-                                <option value="Trigger finger (M65.3): นิ้วล็อค/นิ้วไกปืน (จากงานจับยึดหรือตัดเย็บนานๆ)" />
-
-                                // 2. ระบบทางเดินหายใจและปอดจากฝุ่น/สารเคมี
-                                <option value="Asbestosis (J61): โรคปอดจากใยหิน (แอสเบสตอส)" />
-                                <option value="Bagassosis (J67.1): โรคปอดจากฝุ่นชานอ้อย" />
-                                <option value="Byssinosis: โรคปอดจากฝุ่นฝ้าย (โรงงานสิ่งทอ)" />
-                                <option value="Hypersensitivity pneumonitis (J67): ปอดอักเสบภูมิไวเกินจากฝุ่นอินทรีย์" />
-                                <option value="Occupational asthma (J45.0): หอบหืดจากการทำงาน/ภูมิคุ้มกัน" />
-                                <option value="Organic dust toxic syndrome (J66.8): กลุ่มอาการฝุ่นอินทรีย์เป็นพิษ" />
-                                <option value="Silicosis (J62): โรคปอดฝุ่นหิน (ซิลิโคซิส)" />
-
-                                // 3. ผิวหนังจากการทำงาน
-                                <option value="Allergic contact dermatitis - synthetic dyes (L23.4): ผิวหนังอักเสบภูมิแพ้จากกลุ่มสีสังเคราะห์" />
-                                <option value="Irritant contact dermatitis (L24.5): ผิวหนังอักเสบระคายเคืองจากสารเคมี" />
-
-                                // 4. เสียงดัง ความร้อน และแรงสั่นสะเทือน
+                                <option value="Menometrorrhagia / Excessive and frequent menstruation with irregular cycle (N92.1): ประจำเดือนมามากและไม่สม่ำเสมอ" />
+                                <option value="Menopausal and female climacteric states (N95.1): ภาวะวัยทอง/อาการวัยหมดประจำเดือน" />
+                                <option value="Menorrhagia / Excessive and frequent menstruation with regular cycle (N92.0): ประจำเดือนมามากและบ่อยในรอบปกติ" />
+                                <option value="Migraine: โรคไมเกรน" />
+                                <option value="Mittelschmerz (N94.0): อาการปวดท้องช่วงตกไข่" />
+                                <option value="Myalgia: อาการปวดกล้ามเนื้อ" />
+                                <option value="Myofascial pain syndrome: กลุ่มอาการปวดกล้ามเนื้อและพังผืด (ออฟฟิศซินโดรม)" />
                                 <option value="Noise-induced hearing loss (H83.3): ประสาทหูเสื่อมจากเสียงดังในโรงงาน" />
+                                <option value="Occupational asthma (J45.0): หอบหืดจากการทำงาน/ภูมิคุ้มกัน" />
                                 <option value="Occupational exposure to extreme temperature (Z57.6): สัมผัสอุณหภูมิสูง/ต่ำผิดปกติจากการทำงาน" />
                                 <option value="Occupational exposure to noise (Z57.0): สัมผัสเสียงดังจากการทำงาน" />
                                 <option value="Occupational exposure to vibration (Z57.7): สัมผัสแรงสั่นสะเทือนจากการทำงาน" />
-
-                                // 5. พิษจากสารเคมี ตัวทำละลาย โลหะหนัก และก๊าซ
-                                <option value="Chronic toxic encephalopathy (G92): พิษเรื้อรังต่อระบบประสาทส่วนกลางจากตัวทำละลาย/สารพิษ" />
+                                <option value="Olecranon bursitis (M70.2): ถุงลดเสียดสีปลายศอกอักเสบ" />
+                                <option value="Oligomenorrhea, unspecified (N91.5): ประจำเดือนมาน้อย/ห่างกว่าปกติ" />
+                                <option value="Organic dust toxic syndrome (J66.8): กลุ่มอาการฝุ่นอินทรีย์เป็นพิษ" />
+                                <option value="Osteoarthritis: โรคข้อเสื่อม (เช่น ข้อเข่าเสื่อม)" />
+                                <option value="Ovulation bleeding (N92.3): เลือดออกช่วงตกไข่" />
+                                <option value="Peptic ulcer: โรคแผลในกระเพาะอาหารหรือลำไส้เล็ก" />
+                                <option value="Premenstrual tension syndrome / PMS (N94.3): กลุ่มอาการก่อนมีประจำเดือน" />
+                                <option value="Prepatellar bursitis (M70.4): ถุงลดเสียดสีหน้าสะบ้าเข่าอักเสบ (จากงานคุกเข่า)" />
+                                <option value="Primary dysmenorrhea (N94.4): ปวดประจำเดือนปฐมภูมิ (ไม่มีโรคแอบแฝง)" />
+                                <option value="Secondary dysmenorrhea (N94.5): ปวดประจำเดือนทุติยภูมิ (จากภาวะหรือโรคในอุ้งเชิงกราน)" />
+                                <option value="Silicosis (J62): โรคปอดฝุ่นหิน (ซิลิโคซิส)" />
+                                <option value="Tension-type headache: ปวดศีรษะจากความเครียดหรือกล้ามเนื้อตึงตัว" />
                                 <option value="Toxic effect of benzene (T52.1): พิษจากสารเบนซีน" />
                                 <option value="Toxic effect of cadmium (T56.3): พิษจากแคดเมียมและสารประกอบ" />
                                 <option value="Toxic effect of carbon monoxide (T58): พิษจากก๊าซคาร์บอนมอนอกไซด์" />
@@ -352,25 +361,11 @@ pub fn treatment(props: &Props) -> Html {
                                 <option value="Toxic effect of organic solvents (T52.9): พิษจากตัวทำละลายอินทรีย์" />
                                 <option value="Toxic effect of pesticides (T60.9): พิษจากสารกำจัดศัตรูพืช" />
                                 <option value="Toxic effect of toluene / xylene (T52.2): พิษจากสารประกอบกลุ่มเบนซีน (โทลูอีน, ไซลีน)" />
-
-                                // 6. อุบัติเหตุจากการทำงาน
                                 <option value="Traumatic amputation of thumb (S68.0): การบาดเจ็บนิ้วหัวแม่มือขาดจากเครื่องจักร" />
-
-                                // โรคและอาการเกี่ยวกับประจำเดือนและสุขภาพสตรี (Menstrual Disorders - รหัส ICD-10)
-                                <option value="Dysmenorrhea, unspecified (N94.6): อาการปวดประจำเดือน" />
-                                <option value="Primary dysmenorrhea (N94.4): ปวดประจำเดือนปฐมภูมิ (ไม่มีโรคแอบแฝง)" />
-                                <option value="Secondary dysmenorrhea (N94.5): ปวดประจำเดือนทุติยภูมิ (จากภาวะหรือโรคในอุ้งเชิงกราน)" />
-                                <option value="Premenstrual tension syndrome / PMS (N94.3): กลุ่มอาการก่อนมีประจำเดือน" />
-                                <option value="Mittelschmerz (N94.0): อาการปวดท้องช่วงตกไข่" />
-                                <option value="Irregular menstruation, unspecified (N92.6): ประจำเดือนมาไม่ปกติ/ไม่สม่ำเสมอ" />
-                                <option value="Menorrhagia / Excessive and frequent menstruation with regular cycle (N92.0): ประจำเดือนมามากและบ่อยในรอบปกติ" />
-                                <option value="Menometrorrhagia / Excessive and frequent menstruation with irregular cycle (N92.1): ประจำเดือนมามากและไม่สม่ำเสมอ" />
-                                <option value="Ovulation bleeding (N92.3): เลือดออกช่วงตกไข่" />
-                                <option value="Excessive bleeding in the premenopausal period (N92.4): ประจำเดือนมามากผิดปกติช่วงก่อนหมดประจำเดือน" />
-                                <option value="Amenorrhea, unspecified (N91.2): ภาวะขาดประจำเดือน/ประจำเดือนไม่มา" />
-                                <option value="Oligomenorrhea, unspecified (N91.5): ประจำเดือนมาน้อย/ห่างกว่าปกติ" />
-                                <option value="Abnormal uterine and vaginal bleeding, unspecified (N93.9): เลือดออกผิดปกติทางช่องคลอด/มดลูก" />
-                                <option value="Menopausal and female climacteric states (N95.1): ภาวะวัยทอง/อาการวัยหมดประจำเดือน" />
+                                <option value="Trigger finger (M65.3): นิ้วล็อค/นิ้วไกปืน (จากงานจับยึดหรือตัดเย็บนานๆ)" />
+                                <option value="Urinary tract infection (UTI): โรคติดเชื้อในทางเดินปัสสาวะ (กระเพาะปัสสาวะอักเสบ)" />
+                                <option value="Urticaria: โรคลมพิษ" />
+                                <option value="Vertigo: อาการเวียนศีรษะบ้านหมุน" />
                             </datalist>
                         </div>
                     </div>
@@ -378,34 +373,69 @@ pub fn treatment(props: &Props) -> Html {
                 
                 // Prescriptions with Enhanced UI
                 <div class="card mb-6">
-                    <div class="card-header">
-                        <div>
-                            <h3 class="card-title">{ "💊 รายการยา" }</h3>
-                            // Drug-only purchase toggle
-                            <div style="display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem;">
+                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; gap: 1rem;">
+                        <h3 class="card-title" style="margin: 0;">{ "💊 รายการยา" }</h3>
+                        <button type="button" onclick={add_drug} class="btn btn-primary" style="flex-shrink: 0; white-space: nowrap;">
+                            { "➕ เพิ่มยา" }
+                        </button>
+                    </div>
+                    // Drug-only & Cert-only toggles (full width below header so button stays at top-right corner)
+                    <div style="margin-bottom: 1rem;">
+                        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem;">
+                            <div style="display: flex; align-items: center; gap: 0.4rem;">
                                 <input type="checkbox" id="drug-only-purchase" 
                                     checked={*is_drug_only_purchase}
+                                    style="cursor: pointer;"
                                     onchange={{
                                         let is_drug_only_purchase = is_drug_only_purchase.clone();
+                                        let is_cert_only = is_cert_only.clone();
                                         let manual_price_override = manual_price_override.clone();
                                         Callback::from(move |e: Event| {
                                             let checked = e.target_unchecked_into::<HtmlInputElement>().checked();
                                             is_drug_only_purchase.set(checked);
+                                            if checked {
+                                                is_cert_only.set(false);
+                                            }
                                             manual_price_override.set(false); // Reset manual override
                                         })
                                     }} />
                                 <label for="drug-only-purchase" style={if *is_drug_only_purchase { 
-                                    "font-weight: bold; color: #059669; background: #dcfce7; padding: 0.25rem 0.5rem; border-radius: 4px;" 
+                                    "cursor: pointer; font-weight: bold; color: #059669; background: #dcfce7; padding: 0.25rem 0.5rem; border-radius: 4px;" 
                                 } else { 
-                                    "color: #666;" 
+                                    "cursor: pointer; color: #666;" 
                                 }}>
                                     { "💰 ซื้อยาอย่างเดียว (ไม่คิดค่าบริการ 50 บาท)" }
                                 </label>
                             </div>
+                            <div style="display: flex; align-items: center; gap: 0.4rem;">
+                                <input type="checkbox" id="cert-only-purchase" 
+                                    checked={*is_cert_only}
+                                    style="cursor: pointer;"
+                                    onchange={{
+                                        let is_cert_only = is_cert_only.clone();
+                                        let is_drug_only_purchase = is_drug_only_purchase.clone();
+                                        let prescriptions = prescriptions.clone();
+                                        let manual_price_override = manual_price_override.clone();
+                                        Callback::from(move |e: Event| {
+                                            let checked = e.target_unchecked_into::<HtmlInputElement>().checked();
+                                            is_cert_only.set(checked);
+                                            if checked {
+                                                is_drug_only_purchase.set(false);
+                                                prescriptions.set(vec![]);
+                                            }
+                                            manual_price_override.set(false);
+                                        })
+                                    }} />
+                                <label for="cert-only-purchase" style={if *is_cert_only { 
+                                    "cursor: pointer; font-weight: bold; color: #1d4ed8; background: #dbeafe; padding: 0.25rem 0.5rem; border-radius: 4px;" 
+                                } else { 
+                                    "cursor: pointer; color: #666;" 
+                                }}>
+                                    { "📄 ขอใบรับรองการเจ็บป่วยอย่างเดียว / ไม่รับยา (50 บาท)" }
+                                </label>
+                            </div>
                         </div>
-                        <button type="button" onclick={add_drug} class="btn btn-primary">
-                            { "➕ เพิ่มยา" }
-                        </button>
+
                     </div>
                     
                     { if prescriptions.is_empty() {
@@ -718,21 +748,34 @@ pub fn treatment(props: &Props) -> Html {
                                     "border-bottom: 1px solid #a7f3d0;" 
                                 }}>
                                     <td style="padding: 0.5rem 0;">
-                                        { "ค่าบริการทางการพยาบาล" }
+                                        { if *is_cert_only {
+                                            "ค่าใบรับรองการเจ็บป่วยเพื่อลางาน (ไม่รับยา)"
+                                        } else {
+                                            "ค่าบริการทางการพยาบาล"
+                                        }}
                                         { if *is_drug_only_purchase {
                                             html! { <span style="color: #dc2626; margin-left: 0.5rem;">{ "(ไม่คิด - ซื้อยาอย่างเดียว)" }</span> }
+                                        } else if *is_cert_only {
+                                            html! { <span style="color: #1d4ed8; margin-left: 0.5rem; font-size: 0.85rem;">{ "(มีผล 1 ม.ค. 2570)" }</span> }
                                         } else { html! {} }}
                                     </td>
                                     <td style="padding: 0.5rem 0; text-align: right; font-weight: 500;">
                                         { format!("{:.2} บาท", service_fee_to_add) }
                                     </td>
                                 </tr>
-                                <tr style="border-bottom: 1px solid #a7f3d0;">
+                                <tr style={if *is_cert_only {
+                                    "border-bottom: 1px solid #a7f3d0; opacity: 0.5; text-decoration: line-through;"
+                                } else {
+                                    "border-bottom: 1px solid #a7f3d0;"
+                                }}>
                                     <td style="padding: 0.5rem 0;">
                                         { format!("ค่ายาและเวชภัณฑ์ ({} รายการ)", prescriptions.len()) }
+                                        { if *is_cert_only {
+                                            html! { <span style="color: #1d4ed8; margin-left: 0.5rem;">{ "(ไม่รับยา)" }</span> }
+                                        } else { html! {} }}
                                     </td>
                                     <td style="padding: 0.5rem 0; text-align: right; font-weight: 500;">
-                                        { format!("{:.2} บาท", calculated_drug_cost) }
+                                        { format!("{:.2} บาท", effective_drug_cost) }
                                     </td>
                                 </tr>
                                 <tr style="background: #059669; color: white;">
